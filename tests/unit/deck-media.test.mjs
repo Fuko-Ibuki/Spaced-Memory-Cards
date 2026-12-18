@@ -13,7 +13,7 @@ test('media URL policy allows local paths and supported inline image/audio data'
 test('remote URLs require HTTPS, opt-in, and an exact hostname allowlist', () => {
   const options = { allowRemote:true, allowedHosts:['images.example.test'] };
   assert.equal(safeMediaUrl('https://images.example.test/a.png','image',options),'https://images.example.test/a.png');
-  assert.equal(safeMediaUrl('//images.example.test/a.png','image',options),'//images.example.test/a.png');
+  assert.equal(safeMediaUrl('//images.example.test/a.png','image',options),'');
   assert.equal(safeMediaUrl('https://evil.example/a.png','image',options),'');
   assert.equal(safeMediaUrl('https://sub.images.example.test/a.png','image',options),'');
   assert.equal(safeMediaUrl('http://images.example.test/a.png','image',options),'');
@@ -21,7 +21,10 @@ test('remote URLs require HTTPS, opt-in, and an exact hostname allowlist', () =>
 });
 
 test('media URL policy rejects executable schemes and control characters', () => {
-  for (const url of ['javascript:alert(1)','file:///etc/passwd','data:text/html,run','https://ok.test/\nscript']) {
+  for (const url of ['javascript:alert(1)','file:///etc/passwd','data:text/html,run','https://ok.test/\nscript','\\\\ok.test\\image.png']) {
     assert.equal(safeMediaUrl(url,'image',{allowRemote:true,allowedHosts:['ok.test']}),'');
   }
+  assert.equal(safeMediaUrl('data:image/png;base64,@@@','image'),'');
+  assert.equal(safeMediaUrl('data:audio/ogg;base64,AAAA?x=1','audio'),'');
+  assert.equal(safeMediaUrl('https://ok.test/image.png','video',{allowRemote:true,allowedHosts:['ok.test']}),'');
 });
