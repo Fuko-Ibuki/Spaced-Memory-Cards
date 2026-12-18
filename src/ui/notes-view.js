@@ -486,6 +486,98 @@ export function restoreNotesHighlights(container, { records = {}, escapeSelector
   });
 }
 
+/** Wrap a selected text range while treating mathematical formula nodes atomically. */
+export function applyNoteHighlight(range, { document = globalThis.document, NodeClass = globalThis.Node, window = globalThis.window, createWalker } = {}) {
+  if (!range || range.collapsed) return false;
+  const startRoot = range.startContainer.nodeType === NodeClass.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+  const endRoot = range.endContainer.nodeType === NodeClass.ELEMENT_NODE ? range.endContainer : range.endContainer.parentElement;
+  const startBody = startRoot?.closest('.note-rich');
+  const endBody = endRoot?.closest('.note-rich');
+  if (!startBody || startBody !== endBody) return false;
+  startBody.querySelectorAll('mark.note-user-highlight').forEach((mark) => { if (mark.querySelector('.note-math')) mark.replaceWith(...mark.childNodes); });
+  const formulaNodes = [...startBody.querySelectorAll('.note-math')].filter((formula) => {
+    try { return range.intersectsNode(formula) && !formula.closest('mark.note-user-highlight'); } catch { return false; }
+  });
+  for (let index = formulaNodes.length - 1; index >= 0; index -= 1) {
+    const formula = formulaNodes[index];
+    formula.querySelectorAll('mark.note-user-highlight').forEach((mark) => mark.replaceWith(...mark.childNodes));
+    formula.classList.add('note-user-highlight');
+  }
+  const walker = createWalker(startBody);
+  const nodes = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    if (!node.nodeValue.trim() || node.parentElement?.closest('mark.note-user-highlight,.note-math')) continue;
+    try { if (range.intersectsNode(node)) nodes.push(node); } catch {}
+  }
+  let applied = formulaNodes.length > 0;
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    const textNode = nodes[index];
+    let start = textNode === range.startContainer ? range.startOffset : 0;
+    let end = textNode === range.endContainer ? range.endOffset : textNode.nodeValue.length;
+    if (end <= start) continue;
+    const subrange = document.createRange();
+    subrange.setStart(textNode, start);
+    subrange.setEnd(textNode, end);
+    const mark = document.createElement('mark');
+    mark.className = 'note-user-highlight';
+    try { mark.appendChild(subrange.extractContents()); subrange.insertNode(mark); applied = true; } catch {}
+  }
+  if (applied) window.getSelection()?.removeAllRanges();
+  return applied;
+}
+
+/** Toggle persisted highlights for one selected note range. */
+export function toggleNoteHighlightSelection(body, range, { App, Store, storageKey, window = globalThis.window, NodeClass = globalThis.Node, applyHighlight, textOffset, selectedTextLength } = {}) {
+  if (!body || !range || range.collapsed) return false;
+  const start = range.startContainer.nodeType === NodeClass.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+  const end = range.endContainer.nodeType === NodeClass.ELEMENT_NODE ? range.endContainer : range.endContainer.parentElement;
+  if (!body.contains(start) || !body.contains(end)) return false;
+  const selectedMarks = [...body.querySelectorAll('mark.note-user-highlight,.note-math.note-user-highlight')].filter((mark) => {
+    try { return range.intersectsNode(mark); } catch { return false; }
+  });
+  const formulas = selectedMarks.filter((node) => node.classList.contains('note-math'));
+  formulas.forEach((formula) => formula.querySelectorAll('mark.note-user-highlight').forEach((mark) => { if (!selectedMarks.includes(mark)) selectedMarks.push(mark); }));
+  const id = body.closest('.note-card')?.id?.replace(/^note-/, '');
+  if (selectedMarks.length) {
+    const removedTexts = selectedMarks.map((mark) => mark.textContent || '');
+    const selectedText = range.toString();
+    const normalizedSelected = selectedText.replace(/\s+/g, '');
+    const normalizedMarks = removedTexts.map((text) => String(text || '').replace(/\s+/g, ''));
+    const cancelOffset = textOffset(body, range.startContainer, range.startOffset);
+    const cancelLength = selectedText.length;
+    const cancelEnd = cancelOffset + cancelLength;
+    selectedMarks.forEach((mark) => {
+      if (mark.classList.contains('note-math')) mark.classList.remove('note-user-highlight');
+      else mark.replaceWith(...mark.childNodes);
+    });
+    if (id) {
+      App.notesHighlights[id] = (App.notesHighlights[id] || []).filter((record) => {
+        const text = typeof record === 'string' ? record : String(record?.text || '');
+        const offset = Number(record?.offset);
+        const length = Number(record?.length);
+        const overlaps = Number.isFinite(offset) && Number.isFinite(length) && cancelLength > 0 && offset < cancelEnd && offset + length > cancelOffset;
+        const normalizedText = text.replace(/\s+/g, '');
+        const matches = removedTexts.includes(text) || normalizedMarks.some((markText) => markText && (markText.includes(normalizedText) || normalizedText.includes(markText))) || normalizedSelected.includes(normalizedText) || normalizedText.includes(normalizedSelected);
+        return !overlaps && (!text || !matches);
+      });
+      Store.setJSON(storageKey, App.notesHighlights);
+    }
+    window.getSelection()?.removeAllRanges();
+    return true;
+  }
+  const selectedText = range.toString();
+  if (!selectedText.trim()) return false;
+  const startOffset = textOffset(body, range.startContainer, range.startOffset);
+  const length = selectedTextLength(body, range);
+  if (!applyHighlight(range)) return false;
+  if (id) {
+    App.notesHighlights[id] = [...(App.notesHighlights[id] || []), { text:selectedText, offset:startOffset, length }];
+    Store.setJSON(storageKey, App.notesHighlights);
+  }
+  return true;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

@@ -3971,66 +3971,15 @@ function restoreNoteHighlights(container){
   });
 }
 function highlightSelectedNoteText(range){
-  if(!range || range.collapsed) return false;
-  const startRoot=range.startContainer.nodeType===Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
-  const endRoot=range.endContainer.nodeType===Node.ELEMENT_NODE ? range.endContainer : range.endContainer.parentElement;
-  const startBody=startRoot?.closest('.note-rich'), endBody=endRoot?.closest('.note-rich');
-  if(!startBody || startBody!==endBody) return false;
-  startBody.querySelectorAll('mark.note-user-highlight').forEach(mark=>{ if(mark.querySelector('.note-math')) mark.replaceWith(...mark.childNodes); });
-  const formulaNodes=[...startBody.querySelectorAll('.note-math')].filter(formula=>{ try{return range.intersectsNode(formula)&&!formula.closest('mark.note-user-highlight');}catch(error){return false;} });
-  for(let i=formulaNodes.length-1;i>=0;i--){
-    const formula=formulaNodes[i];
-    formula.querySelectorAll('mark.note-user-highlight').forEach(mark=>mark.replaceWith(...mark.childNodes));
-    formula.classList.add('note-user-highlight');
-  }
-  const walker=document.createTreeWalker(startBody,NodeFilter.SHOW_TEXT);
-  const nodes=[]; let node;
-  while(node=walker.nextNode()){
-    if(!node.nodeValue.trim()) continue;
-    if(node.parentElement?.closest('mark.note-user-highlight,.note-math')) continue;
-    try{ if(range.intersectsNode(node)) nodes.push(node); }catch(error){}
-  }
-  let applied=formulaNodes.length>0;
-  for(let i=nodes.length-1;i>=0;i--){
-    const textNode=nodes[i], length=textNode.nodeValue.length;
-    let start=0,end=length;
-    if(textNode===range.startContainer) start=range.startOffset;
-    if(textNode===range.endContainer) end=range.endOffset;
-    if(end<=start) continue;
-    const subrange=document.createRange(); subrange.setStart(textNode,start); subrange.setEnd(textNode,end);
-    const mark=document.createElement('mark'); mark.className='note-user-highlight';
-    try{ mark.appendChild(subrange.extractContents()); subrange.insertNode(mark); applied=true; }catch(error){}
-  }
-  if(applied) window.getSelection()?.removeAllRanges();
-  return applied;
+  return globalThis.SMC_NOTES?.applyNoteHighlight?.(range,{
+    document,NodeClass:Node,window,createWalker:createNoteTextWalker
+  }) || false;
 }
 function toggleNoteSelectionHighlight(body,range){
-  if(!body||!range||range.collapsed) return false;
-  const start=range.startContainer.nodeType===Node.ELEMENT_NODE?range.startContainer:range.startContainer.parentElement;
-  const end=range.endContainer.nodeType===Node.ELEMENT_NODE?range.endContainer:range.endContainer.parentElement;
-  if(!body.contains(start)||!body.contains(end)) return false;
-  const selectedMarks=[...body.querySelectorAll('mark.note-user-highlight,.note-math.note-user-highlight')].filter(mark=>{ try{return range.intersectsNode(mark);}catch(error){return false;} });
-  const selectedFormulas=selectedMarks.filter(node=>node.classList.contains('note-math'));
-  selectedFormulas.forEach(formula=>formula.querySelectorAll('mark.note-user-highlight').forEach(mark=>{ if(!selectedMarks.includes(mark)) selectedMarks.push(mark); }));
-  const card=body.closest('.note-card'), id=card?.id?.replace(/^note-/,'');
-  if(selectedMarks.length){
-    const removedTexts=selectedMarks.map(mark=>mark.textContent||'');
-    const selectedText=range.toString();
-    const normalizedSelected=selectedText.replace(/\s+/g,'');
-    const normalizedMarks=removedTexts.map(text=>String(text||'').replace(/\s+/g,''));
-    const cancelOffset=noteTextOffset(body,range.startContainer,range.startOffset), cancelLength=selectedText.length, cancelEnd=cancelOffset+cancelLength;
-    selectedMarks.forEach(mark=>{ if(mark.classList.contains('note-math')) mark.classList.remove('note-user-highlight'); else mark.replaceWith(...mark.childNodes); });
-    if(id){ App.notesHighlights[id]=(App.notesHighlights[id]||[]).filter(record=>{ const text=typeof record==='string'?record:String(record?.text||''); const offset=Number(record?.offset), length=Number(record?.length), end=offset+length; const overlaps=Number.isFinite(offset)&&Number.isFinite(length)&&cancelLength>0&&offset<cancelEnd&&end>cancelOffset; const normalizedText=text.replace(/\s+/g,''); const textMatches=removedTexts.includes(text)||normalizedMarks.some(markText=>markText&& (markText.includes(normalizedText)||normalizedText.includes(markText)))||normalizedSelected.includes(normalizedText)||normalizedText.includes(normalizedSelected); return !overlaps && (!text || !textMatches); }); Store.setJSON(STORAGE_KEYS.notesHighlights,App.notesHighlights); }
-    window.getSelection()?.removeAllRanges();
-    return true;
-  }
-  const selectedText=range.toString();
-  if(!selectedText.trim()) return false;
-  const startOffset=noteTextOffset(body,range.startContainer,range.startOffset);
-  const selectedLength=noteSelectedTextLength(body,range);
-  if(!highlightSelectedNoteText(range)) return false;
-  if(id){ App.notesHighlights[id]=[...(App.notesHighlights[id]||[]),{text:selectedText,offset:startOffset,length:selectedLength}]; Store.setJSON(STORAGE_KEYS.notesHighlights,App.notesHighlights); }
-  return true;
+  return globalThis.SMC_NOTES?.toggleNoteHighlightSelection?.(body,range,{
+    App,Store,storageKey:STORAGE_KEYS.notesHighlights,window,NodeClass:Node,
+    applyHighlight:highlightSelectedNoteText,textOffset:noteTextOffset,selectedTextLength:noteSelectedTextLength
+  }) || false;
 }
 function highlightNoteSearchMatch(target,query){
   const root=target?.querySelector('.note-rich')||target;

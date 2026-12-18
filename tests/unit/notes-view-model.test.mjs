@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
+import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -365,4 +365,28 @@ test('saved note highlights restore by offsets and skip missing article roots', 
   restoreNotesHighlights(container,{records:{a:[{text:'remember',offset:4,length:8},'again'],missing:['ignored']},escapeSelector:(value)=>value,document:{},createWalker:()=>({nextNode:()=>null}),rangeAtOffset:(target,offset,length)=>{requests.push([target,offset,length]);return{offset,length};},applyHighlight:(range)=>applied.push(range)});
   assert.deepEqual(requests,[[root,4,8]]);
   assert.deepEqual(applied,[{offset:4,length:8}]);
+});
+
+test('note highlight selection persists text, offsets and deletes matching records on toggle-off', () => {
+  const writes=[]; const markClasses=new Set(['note-user-highlight']);
+  const mark={textContent:'abc',classList:{contains:(name)=>markClasses.has(name),remove:(name)=>markClasses.delete(name)},replaceWith(){this.removed=true;},childNodes:[]};
+  const body={contains:()=>true,querySelectorAll:()=>[mark],closest:()=>({id:'note-a'})};
+  const range={collapsed:false,startContainer:{nodeType:3,parentElement:{}},endContainer:{nodeType:3,parentElement:{}},startOffset:1,endOffset:4,toString:()=> 'abc',intersectsNode:()=>true};
+  const app={notesHighlights:{a:[{text:'abc',offset:1,length:3}]}};
+  const context={App:app,Store:{setJSON:(key,value)=>writes.push([key,structuredClone(value)])},storageKey:'highlights',window:{getSelection:()=>({removeAllRanges(){}})},NodeClass:{ELEMENT_NODE:1},applyHighlight:()=>true,textOffset:()=>1,selectedTextLength:()=>3};
+  assert.equal(toggleNoteHighlightSelection(body,range,context),true);
+  assert.deepEqual(app.notesHighlights.a,[]);
+  assert.equal(mark.removed,true);
+  assert.deepEqual(writes,[['highlights',{a:[]}]]);
+  body.querySelectorAll=()=>[];
+  assert.equal(toggleNoteHighlightSelection(body,range,{...context,applyHighlight:()=>true}),true);
+  assert.deepEqual(app.notesHighlights.a,[{text:'abc',offset:1,length:3}]);
+  assert.equal(writes.length,2);
+});
+
+test('note range application ignores collapsed or cross-article ranges', () => {
+  const bodyA={}; const bodyB={};
+  const range={collapsed:false,startContainer:{nodeType:3,parentElement:{closest:()=>bodyA}},endContainer:{nodeType:3,parentElement:{closest:()=>bodyB}}};
+  assert.equal(applyNoteHighlight(range,{NodeClass:{ELEMENT_NODE:1}}),false);
+  assert.equal(applyNoteHighlight({...range,collapsed:true},{NodeClass:{ELEMENT_NODE:1}}),false);
 });
