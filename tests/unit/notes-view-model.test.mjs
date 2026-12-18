@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -142,4 +142,29 @@ test('notes image zoom persists toggles for a figure media control', () => {
   button.onclick({preventDefault(){},stopPropagation(){}});
   assert.equal(classes.has('is-expanded'),true);
   assert.deepEqual(stored,[['zoom',{'note-a:0:0':true}]]);
+});
+
+test('notes scroll controller debounces state persistence, flushes, restores and binds lifecycle events', () => {
+  const events={}; const writes=[]; let pending;
+  const target={getBoundingClientRect:()=>({top:150})};
+  const card={id:'note-c',getBoundingClientRect:()=>({top:100,bottom:300})};
+  const window={scrollY:200,addEventListener:(name,handler)=>{events[name]=handler;},scrollTo:(value)=>{window.restored=value.top;}};
+  const document={querySelectorAll:()=>[card],getElementById:(id)=>id==='note-c'?target:null,fonts:{ready:Promise.resolve()}};
+  const app={view:'notes',notesFilter:{sourceName:'subject:linear'},notesReadingState:{cardId:''},notesScrollY:0};
+  const controller=createNotesScrollController({App:app,Store:{setJSON:(key,value)=>writes.push([key,value])},scrollKey:'scroll',readingKey:'reading',window,document,
+    requestFrame:(fn)=>fn(),setTimer:(fn)=>{pending=fn;return 1;},clearTimer(){}});
+  controller.bind();
+  events.scroll();
+  assert.equal(app.notesScrollY,200);
+  assert.deepEqual(app.notesReadingState,{sourceName:'subject:linear',cardId:'note-c'});
+  pending();
+  assert.deepEqual(writes,[['scroll',200],['reading',app.notesReadingState]]);
+  controller.flush();
+  assert.equal(writes.length,4);
+  controller.restore();
+  return Promise.resolve().then(()=>Promise.resolve()).then(()=>{
+    assert.equal(window.restored,260);
+    events.pagehide();
+    assert.equal(writes.length,6);
+  });
 });

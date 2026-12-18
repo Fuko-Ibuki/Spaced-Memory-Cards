@@ -112,6 +112,48 @@ export function bindNotesImageZoom(container, { App, Store, storageKey, window =
   });
 }
 
+/** Persist and restore the active note and page offset through injected browser services. */
+export function createNotesScrollController({ App, Store, scrollKey, readingKey, window = globalThis.window, document = globalThis.document, requestFrame = globalThis.requestAnimationFrame, setTimer = globalThis.setTimeout, clearTimer = globalThis.clearTimeout }) {
+  let writeTimer = 0;
+  const capture = () => {
+    if (App.view !== 'notes') return;
+    App.notesScrollY = Math.max(0, Math.round(window.scrollY || 0));
+    const cards = [...document.querySelectorAll('.notes-document .note-card')];
+    const active = cards.find((card) => { const rect = card.getBoundingClientRect(); return rect.top <= 120 && rect.bottom > 120; }) || cards.find((card) => card.getBoundingClientRect().top > 120);
+    App.notesReadingState = { sourceName:App.notesFilter?.sourceName || 'all', cardId:active?.id || App.notesReadingState?.cardId || '' };
+    clearTimer(writeTimer);
+    writeTimer = setTimer(() => {
+      Store.setJSON(scrollKey, App.notesScrollY);
+      Store.setJSON(readingKey, App.notesReadingState);
+    }, 120);
+  };
+  const flush = () => {
+    if (App.view !== 'notes') return;
+    clearTimer(writeTimer);
+    App.notesScrollY = Math.max(0, Math.round(window.scrollY || 0));
+    Store.setJSON(scrollKey, App.notesScrollY);
+    Store.setJSON(readingKey, App.notesReadingState);
+  };
+  const restore = () => {
+    const y = Number.isFinite(App.notesScrollY) ? Math.max(0, App.notesScrollY) : 0;
+    const cardId = App.notesReadingState?.cardId || '';
+    if (!y && !cardId) return;
+    const apply = () => {
+      const target = cardId && document.getElementById(cardId);
+      const top = target ? Math.max(0, target.getBoundingClientRect().top + window.scrollY - 90) : y;
+      if (top) window.scrollTo({ top, behavior:'auto' });
+    };
+    const afterLayout = () => requestFrame(() => requestFrame(apply));
+    if (document.fonts?.ready) document.fonts.ready.then(afterLayout).catch(afterLayout);
+    else afterLayout();
+  };
+  const bind = () => {
+    window.addEventListener('scroll', capture, { passive:true });
+    window.addEventListener('pagehide', flush);
+  };
+  return { capture, flush, restore, bind };
+}
+
 /** Transitional notes renderer adapter; legacy interactions are injected until extracted. */
 export function renderNotesView(container, ctx = {}) {
   if (typeof ctx.renderLegacyNotesView !== 'function') throw new TypeError('Legacy notes renderer is required');

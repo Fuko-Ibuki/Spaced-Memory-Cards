@@ -1251,37 +1251,13 @@ function render(){
   view.style.opacity = '';
   renderViewContent(App.view, view);
 }
-let notesScrollWriteTimer=0;
-function captureNotesScrollPosition(){
-  if (App.view!=='notes') return;
-  App.notesScrollY=Math.max(0, Math.round(window.scrollY||0));
-  const cards=[...document.querySelectorAll('.notes-document .note-card')];
-  const active=cards.find(card=>{ const rect=card.getBoundingClientRect(); return rect.top<=120 && rect.bottom>120; }) || cards.find(card=>card.getBoundingClientRect().top>120);
-  App.notesReadingState={sourceName:App.notesFilter?.sourceName||'all',cardId:active?.id||App.notesReadingState?.cardId||''};
-  clearTimeout(notesScrollWriteTimer);
-  notesScrollWriteTimer=setTimeout(()=>{ Store.setJSON(STORAGE_KEYS.notesScrollY, App.notesScrollY); Store.setJSON(STORAGE_KEYS.notesReadingState, App.notesReadingState); },120);
-}
-function flushNotesScrollPosition(){
-  if (App.view!=='notes') return;
-  clearTimeout(notesScrollWriteTimer);
-  App.notesScrollY=Math.max(0, Math.round(window.scrollY||0));
-  Store.setJSON(STORAGE_KEYS.notesScrollY, App.notesScrollY);
-  Store.setJSON(STORAGE_KEYS.notesReadingState, App.notesReadingState);
-}
-function restoreNotesScrollPosition(){
-  const y=Number.isFinite(App.notesScrollY) ? Math.max(0, App.notesScrollY) : 0;
-  const cardId=App.notesReadingState?.cardId||'';
-  const restore=()=>{
-    const target=cardId&&document.getElementById(cardId);
-    const top=target ? Math.max(0,target.getBoundingClientRect().top+window.scrollY-90) : y;
-    if(top) window.scrollTo({top,behavior:'auto'});
-  };
-  if (!y && !cardId) return;
-  const afterLayout=()=>requestAnimationFrame(()=>requestAnimationFrame(restore));
-  if(document.fonts?.ready) document.fonts.ready.then(afterLayout).catch(afterLayout); else afterLayout();
-}
-window.addEventListener('scroll', captureNotesScrollPosition, {passive:true});
-window.addEventListener('pagehide', flushNotesScrollPosition);
+const notesScrollController=globalThis.SMC_NOTES?.createNotesScrollController?.({
+  App,Store,scrollKey:STORAGE_KEYS.notesScrollY,readingKey:STORAGE_KEYS.notesReadingState,window,document
+});
+function captureNotesScrollPosition(){ notesScrollController?.capture(); }
+function flushNotesScrollPosition(){ notesScrollController?.flush(); }
+function restoreNotesScrollPosition(){ notesScrollController?.restore(); }
+notesScrollController?.bind();
 function renderViewContent(viewName,view){
   if(globalThis.SMC_VIEWS?.renderView) return globalThis.SMC_VIEWS.renderView(viewName,view);
   if(viewName==='load')renderLoadView(view);else if(viewName==='setup')renderSetupView(view);else if(viewName==='quiz')renderQuizView(view);else if(viewName==='grading')renderGradingView(view);else if(viewName==='report')renderReportView(view);else if(viewName==='stats')renderStatsView(view);else if(viewName==='notes')renderNotesView(view);else if(viewName==='settings')renderSettingsView(view);else if(viewName==='record')renderRecordDetailView(view);else if(viewName==='browse')renderBrowseView(view);else renderLoadView(view);
