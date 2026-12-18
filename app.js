@@ -4115,7 +4115,6 @@ async function initApp(){
   App.progress = defaultProgress();
   App.view = 'load';
   applyTheme();
-  document.documentElement.classList.remove('app-booting');
   try{ render(); }catch(e){}
   try{
     App.settings = await loadSettings();
@@ -4215,6 +4214,7 @@ async function initApp(){
     const view=document.getElementById('view');
     if (view) view.innerHTML='<div class="view-pad"><div class="container"><div class="empty-state"><h2>载入题库</h2><p>请重新选择或拖入题库文件。</p></div></div></div>';
   }
+  document.dispatchEvent(new CustomEvent('smc:ready'));
   requestAnimationFrame(()=>document.body.classList.remove('no-initial-view-transition'));
 }
 if(globalThis.SMC_VIEWS) globalThis.SMC_VIEW_CONTEXT={App,Utils,handleFiles,loadDeckFromRaw,selectLocalDeck,DEMO_DECK_RAW,

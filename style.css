@@ -138,6 +138,7 @@ a{ color:inherit; }
   --font-body:var(--font-ui);
   --font-num:"SMC Minion",serif;
   --font-symbol:"SMC SF Pro","SF Pro Display","SF Pro Text",sans-serif;
+  --font-sf-pro-embedded:"SMC SF Pro",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
   --font-math:"KaTeX_Main","SMC Minion Math","Minion Math",serif;
 
   --font-size-ui-xs:11px;
@@ -301,6 +302,13 @@ button:focus-visible{ outline-offset:2px; }
    ============================================================ */
 #app-root{ position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column; }
 html.app-booting #app-root{ visibility:hidden; }
+.boot-error-panel{position:fixed;inset:0;z-index:1000;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;background:var(--bg);color:var(--text);text-align:center;}
+.boot-error-panel[hidden]{display:none;}
+.boot-error-panel h1{margin:0;font-size:var(--font-size-ui-xl);}
+.boot-error-panel p{max-width:520px;color:var(--text-soft);line-height:1.7;}
+.boot-error-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;}
+.boot-error-actions button{min-height:40px;border:1px solid var(--border);border-radius:var(--radius-pill);padding:8px 14px;background:var(--bg-elevated);color:var(--text);font:inherit;cursor:pointer;}
+.boot-error-actions button:hover{border-color:var(--accent);color:var(--accent);}
 
 .topnav{
   position:sticky; top:0; z-index:40;
