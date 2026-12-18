@@ -90,6 +90,18 @@ export function bindNotesMoreMenu(container, { onSource = () => {}, onImport = (
   return true;
 }
 
+/** Control the floating notes back-to-top affordance and its scroll listener. */
+export function bindNotesBackToTop(container, { window = globalThis.window, AbortControllerClass = globalThis.AbortController } = {}) {
+  const button = container.querySelector('.notes-back-to-top');
+  if (!button) return null;
+  const controller = new AbortControllerClass();
+  const update = () => button.classList.toggle('is-visible', (window.scrollY || 0) >= 480);
+  window.addEventListener('scroll', update, { passive:true, signal:controller.signal });
+  update();
+  button.onclick = () => window.scrollTo({ top:0, behavior:'smooth' });
+  return controller;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

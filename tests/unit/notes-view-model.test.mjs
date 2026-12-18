@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -182,4 +182,20 @@ test('notes overflow menu delegates source, import and export actions', () => {
   assert.equal(button['aria-expanded'],'true');
   source.onclick(); importButton.onclick(); exportButton.onclick();
   assert.deepEqual(calls,[['source','source-a'],['import'],['export']]);
+});
+
+test('notes back-to-top control updates visibility, scrolls smoothly and can be aborted', () => {
+  const listeners={}; const classes=new Set(); const scrolls=[];
+  const button={classList:{toggle:(name,on)=>{on?classes.add(name):classes.delete(name);}},onclick:null};
+  const window={scrollY:500,addEventListener:(name,handler,options)=>{listeners[name]={handler,options};},scrollTo:(value)=>scrolls.push(value)};
+  class AbortControllerFake { constructor(){this.signal={};} abort(){this.aborted=true;} }
+  const controller=bindNotesBackToTop({querySelector:()=>button},{window,AbortControllerClass:AbortControllerFake});
+  assert.equal(classes.has('is-visible'),true);
+  assert.equal(listeners.scroll.options.passive,true);
+  window.scrollY=100; listeners.scroll.handler();
+  assert.equal(classes.has('is-visible'),false);
+  button.onclick();
+  assert.deepEqual(scrolls,[{top:0,behavior:'smooth'}]);
+  controller.abort();
+  assert.equal(controller.aborted,true);
 });

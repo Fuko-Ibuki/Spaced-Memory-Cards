@@ -3925,15 +3925,8 @@ function renderNotesViewLegacy(container){
     subject:pack.subject||'', toc, content, documentTitle, tocCollapsed, favoritesOnly:tocFavoritesOnly,
     chapterTestId:chapterTestArticle?.id||''
   },{escapeHtml:Utils.escapeHtml,bookmarkIcon:noteBookmarkIcon}) || '';
-  const notesBackToTop=container.querySelector('.notes-back-to-top');
-  if(notesBackToTop){
-    const updateNotesBackToTop=()=>notesBackToTop.classList.toggle('is-visible',(window.scrollY||0)>=480);
-    App.notesBackToTopAbort?.abort();
-    App.notesBackToTopAbort=new AbortController();
-    window.addEventListener('scroll',updateNotesBackToTop,{passive:true,signal:App.notesBackToTopAbort.signal});
-    updateNotesBackToTop();
-    notesBackToTop.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
-  }
+  App.notesBackToTopAbort?.abort();
+  App.notesBackToTopAbort=globalThis.SMC_NOTES?.bindNotesBackToTop?.(container,{window}) || null;
   container.querySelectorAll('.note-rich').forEach(bindNoteMathPunctuation);
   restoreNoteHighlights(container);
   globalThis.SMC_NOTES?.bindNotesImageZoom?.(container,{App,Store,storageKey:STORAGE_KEYS.notesImageZoom,window,document});
