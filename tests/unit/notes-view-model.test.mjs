@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBookmarkControl, bindNotesFilterControls, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { bindNotesBookmarkControl, bindNotesFilterControls, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -114,4 +114,15 @@ test('notes filter controls emit immutable filter updates and request rerender',
   assert.deepEqual(updates[1].type,[]);
   assert.deepEqual(updates[2].type,['concept','proof']);
   assert.equal(renders,3);
+});
+
+test('notes page shell renders collapsed and expanded states and escapes title fields', () => {
+  const escapeHtml=(value)=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const html=renderNotesPage({subject:'<数学>',toc:'<nav/>',content:'<article/>',documentTitle:'<章>',tocCollapsed:true,favoritesOnly:true,chapterTestId:'test-1'}, {escapeHtml,bookmarkIcon:()=>'<svg/>'});
+  assert.match(html,/notes-shell notes-has-package/);
+  assert.match(html,/notes-layout toc-collapsed/);
+  assert.match(html,/data-note-test="test-1"/);
+  assert.match(html,/&lt;章&gt;/);
+  assert.match(html,/aria-pressed="true"/);
+  assert.match(html,/<nav\/><\/div><\/aside>/);
 });
