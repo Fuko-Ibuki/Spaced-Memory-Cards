@@ -189,6 +189,33 @@ export function bindNotesTocNavigation(container, { window = globalThis.window, 
   return observer;
 }
 
+/** Build stable day-to-section entries from a notes package. */
+export function buildNotesCalendar(pack, { dateKey }) {
+  const days = new Map();
+  (pack?.sections || []).forEach((section) => {
+    const key = dateKey(section.noteDate || section.sourceTimestamp || pack.importedAt);
+    if (!key) return;
+    const items = days.get(key) || [];
+    items.push(section.id);
+    days.set(key, items);
+  });
+  return days;
+}
+
+/** Bind the calendar launcher while leaving calendar data and modal behavior injectable. */
+export function bindNotesCalendarButton(container, { getDays, getReadingDate, getMonth, setMonth = () => {}, showCalendar = () => {} } = {}) {
+  const button = container.querySelector('.notes-calendar-btn');
+  if (!button) return false;
+  button.onclick = () => {
+    const days = getDays();
+    const readingDate = getReadingDate();
+    const month = days.has(readingDate) ? readingDate.slice(0, 7) : getMonth() || [...days.keys()].sort().at(-1)?.slice(0, 7) || '';
+    setMonth(month, readingDate);
+    showCalendar(days, month, readingDate);
+  };
+  return true;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

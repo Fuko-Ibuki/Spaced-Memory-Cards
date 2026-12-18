@@ -34,6 +34,8 @@ test('ESM bootstrap exports version and safely injects the legacy runtime once',
   assert.equal(typeof win.SMC_NOTES.bindNotesBackToTop, 'function');
   assert.equal(typeof win.SMC_NOTES.bindNotesTocControls, 'function');
   assert.equal(typeof win.SMC_NOTES.bindNotesTocNavigation, 'function');
+  assert.equal(typeof win.SMC_NOTES.buildNotesCalendar, 'function');
+  assert.equal(typeof win.SMC_NOTES.bindNotesCalendarButton, 'function');
   assert.deepEqual(win.SMC_VIEWS.listViews(), ['load','setup','browse','grading','report','quiz','settings','stats','record','notes']);
   listeners.load();
   assert.equal(doc.documentElement.classList.removed, 'app-booting');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -246,4 +246,18 @@ test('notes TOC navigation scrolls to targets and observes the active article', 
   observer.callback([{target:card,isIntersecting:true}]);
   assert.equal(activeClasses.get('active'),true);
   assert.equal(body.scrollTop,18);
+});
+
+test('notes calendar groups sections by injected date keys and binds its launcher', () => {
+  const calendar=buildNotesCalendar({importedAt:'fallback',sections:[{id:'one',noteDate:'first'},{id:'two',sourceTimestamp:'second'},{id:'three'}]}, {dateKey:(value)=>({first:'2026-01-02',second:'2026-01-03',fallback:'2026-01-02'}[value]||'')});
+  assert.deepEqual(calendar.get('2026-01-02'),['one','three']);
+  assert.deepEqual(calendar.get('2026-01-03'),['two']);
+  let click; const button={};
+  const container={querySelector:()=>button};
+  const days=new Map([['2026-03-04',['section']] ]); const calls=[];
+  assert.equal(bindNotesCalendarButton(container,{getDays:()=>days,getReadingDate:()=>'2026-03-04',getMonth:()=>'',setMonth:(...args)=>calls.push(['state',...args]),showCalendar:(...args)=>calls.push(['show',...args])}),true);
+  button.onclick();
+  assert.equal(calls[0][1],'2026-03');
+  assert.equal(calls[0][2],'2026-03-04');
+  assert.equal(calls[1][2],'2026-03');
 });

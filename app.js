@@ -3849,12 +3849,7 @@ function noteCalendarKey(value){
   return `${calendarDate.getUTCFullYear()}-${String(calendarDate.getUTCMonth()+1).padStart(2,'0')}-${String(calendarDate.getUTCDate()).padStart(2,'0')}`;
 }
 function buildNotesCalendar(pack){
-  const days=new Map();
-  (pack?.sections||[]).forEach(section=>{
-    const key=noteCalendarKey(section.noteDate||section.sourceTimestamp||pack.importedAt); if(!key) return;
-    const items=days.get(key)||[]; items.push(section.id); days.set(key,items);
-  });
-  return days;
+  return globalThis.SMC_NOTES?.buildNotesCalendar?.(pack,{dateKey:noteCalendarKey}) || new Map();
 }
 function currentNotesReadingDate(pack){
   const sections=[...document.querySelectorAll('.notes-document .note-section')];
@@ -3945,7 +3940,11 @@ function renderNotesViewLegacy(container){
   const reimport=container.querySelector('#notes-reimport-btn'), input=container.querySelector('#notes-reimport-input');
   if (reimport&&input) reimport.onclick=()=>input.click();
   if (input) input.onchange=e=>{ if(e.target.files.length) Promise.all(Array.from(e.target.files).map(handleNotesHtmlFile)); e.target.value=''; };
-  const calendarBtn=container.querySelector('.notes-calendar-btn'); if(calendarBtn) calendarBtn.onclick=()=>{ const days=buildNotesCalendar(pack), readingKey=currentNotesReadingDate(pack); const activeMonth=days.has(readingKey)?readingKey.slice(0,7):(App.notesCalendarMonth||[...days.keys()].sort().at(-1)?.slice(0,7)||''); App.notesCalendarMonth=activeMonth; App.notesCalendarFocusKey=readingKey; notesCalendarModal(container,days,activeMonth,readingKey); };
+  globalThis.SMC_NOTES?.bindNotesCalendarButton?.(container,{
+    getDays:()=>buildNotesCalendar(pack),getReadingDate:()=>currentNotesReadingDate(pack),getMonth:()=>App.notesCalendarMonth,
+    setMonth:(month,readingDate)=>{App.notesCalendarMonth=month;App.notesCalendarFocusKey=readingDate;},
+    showCalendar:(days,month,readingDate)=>notesCalendarModal(container,days,month,readingDate)
+  });
   const notesLayout=container.querySelector('.notes-layout'), tocBox=container.querySelector('.notes-toc'), tocAction=container.querySelector('.notes-toc-action');
   globalThis.SMC_NOTES?.bindNotesTocControls?.(container,{
     App,Store,collapsedKey:STORAGE_KEYS.notesTocCollapsed,favoritesKey:STORAGE_KEYS.notesTocFavoritesOnly,
