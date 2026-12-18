@@ -756,88 +756,14 @@ function choiceAnswerList(options, answer){
   if (!text) return [];
   return resolveChoiceAnswerIndex(options, text)>=0 ? [text] : text.split(/[,\s、，]+/).filter(Boolean);
 }
-function deckFingerprint(meta, questions){
-  const title = meta.title || 'untitled';
-  const version = meta.version || '';
-  const questionSignature = questions.map(q=>{
-    const options = q.options ? q.options.map(o=>`${o.text}:${o.correct?'1':'0'}`).join('~') : '';
-    const answers = q.answers ? q.answers.join('~') : '';
-    return [q.type, q.rawId, q.chapter, q.question, options, q.answer ?? '', answers, q.reference || ''].join('::');
-  }).join('||');
-  return [title, version, questions.length, questionSignature].join('::');
+function deckFingerprint(meta,questions){
+  if(globalThis.SMC_DECK?.deckFingerprint) return globalThis.SMC_DECK.deckFingerprint(meta,questions);
+  const title=meta.title||'untitled',version=meta.version||'',signature=questions.map(q=>{const options=q.options?q.options.map(o=>`${o.text}:${o.correct?'1':'0'}`).join('~'):'';const answers=q.answers?q.answers.join('~'):'';return [q.type,q.rawId,q.chapter,q.question,options,q.answer??'',answers,q.reference||''].join('::');}).join('||');
+  return [title,version,questions.length,signature].join('::');
 }
-
-function normalizeDeck(raw, sourceName){
-  const srcRaw = raw && raw.data && typeof raw.data==='object' ? raw.data : raw;
-  const src = adaptDeckV2(srcRaw);
-  if (!src || typeof src!=='object') throw new Error('数据格式无法识别：既不是题库对象，也不是标准模块导出。');
-
-  const hasAny = TYPE_ORDER.some(t => Array.isArray(src[t]) && src[t].length);
-  if (!hasAny) throw new Error('未在文件中找到任何题目数组，期望字段至少包含 fillInTheBlank / singleChoice / trueFalse / shortAnswer / essay 中的一种或多种；多选题可使用 multipleChoice。');
-
-  const questions = [];
-  const byType = {};
-  const skipped = [];
-
-  TYPE_ORDER.forEach(type=>{
-    const arr = Array.isArray(src[type]) ? src[type] : [];
-    byType[type] = [];
-    arr.forEach((q,idx)=>{
-      const uid = type+'-'+(q.id!=null ? q.id : idx);
-      const base = {
-        uid,
-        rawId:q.id!=null ? q.id : idx,
-        type,
-        chapter:String(q.chapter||'').trim(),
-        question:cleanDeckText(q.question || (Array.isArray(q.content)?contentPrompt(q.content):'') || q.prompt || q.title || '').trim(),
-        content:Array.isArray(q.content) ? q.content : null,
-        explanation:q.explanation ? normalizeContent(q.explanation) : null,
-        _sourceOrder:Number.isFinite(Number(q._sourceOrder))?Number(q._sourceOrder):questions.length,
-        objective:QuestionTypes[type].objective
-      };
-      if (!base.question){ skipped.push(uid+':题目为空'); return; }
-
-      if (type==='singleChoice' || type==='reading'){
-        if (!Array.isArray(q.options) || !q.options.length){ skipped.push(uid+':缺少选项'); return; }
-        if (type==='reading') {
-          base.readingArticle = cleanDeckText(q.article || q.passage || q.reading || q.text || '').trim();
-          base.readingId = String(q.articleId || q.passageId || base.readingArticle || uid);
-        }
-        const correctIdx = resolveChoiceAnswerIndex(q.options, q.answer);
-        base.options = q.options.map((opt,i)=>({ text:cleanDeckText(opt&&typeof opt==='object' ? opt.text : opt), content:opt&&typeof opt==='object'&&Array.isArray(opt.content)?opt.content:null, correct:i===correctIdx }));
-        if (!base.options.some(o=>o.correct)){ skipped.push(uid+':未找到匹配的正确选项(answer='+q.answer+')'); return; }
-      } else if (type==='multipleChoice'){
-        if (!Array.isArray(q.options) || !q.options.length){ skipped.push(uid+':缺少选项'); return; }
-        const answerArr = choiceAnswerList(q.options, q.answer);
-        const correctIdxs = answerArr.map(a=>resolveChoiceAnswerIndex(q.options, a)).filter(i=>i>=0);
-        const correctSet = new Set(correctIdxs);
-        base.options = q.options.map((opt,i)=>({ text:cleanDeckText(opt&&typeof opt==='object' ? opt.text : opt), content:opt&&typeof opt==='object'&&Array.isArray(opt.content)?opt.content:null, correct:correctSet.has(i) }));
-        if (!base.options.some(o=>o.correct)){ skipped.push(uid+':未找到匹配的正确选项(answer='+JSON.stringify(q.answer)+')'); return; }
-      } else if (type==='trueFalse'){
-        if (typeof q.answer!=='boolean'){ skipped.push(uid+':answer 不是布尔值'); return; }
-        base.answer = q.answer;
-      } else if (type==='fillInTheBlank'){
-        if (!Array.isArray(q.answers) || !q.answers.length){ skipped.push(uid+':缺少 answers 数组'); return; }
-        base.answers = q.answers.map(String);
-        base.blankCount = (base.question.match(/_{2,}/g)||[]).length || 1;
-      } else {
-        base.reference = plainAnswer(q.answer).trim();
-        if (!base.reference){ skipped.push(uid+':缺少参考答案'); return; }
-      }
-      questions.push(base);
-      byType[type].push(base);
-    });
-  });
-
-  if (!questions.length) throw new Error('题库解析后没有任何有效题目。跳过详情：\n'+skipped.join('\n'));
-  questions.sort((a,b)=>a._sourceOrder-b._sourceOrder);
-
-  const metaSrc = (src.meta && typeof src.meta==='object') ? src.meta : {};
-  const meta = Object.assign({ title:sourceName||'未命名题库', subject:'', description:'', version:'' }, metaSrc);
-  if (!metaSrc.title) meta.title = (sourceName||'未命名题库').replace(/\.(js|json)$/i,'');
-  const declaredId=String(metaSrc.id || src.id || '').trim();
-  const deckId = declaredId || Utils.hashStr(deckFingerprint(meta, questions));
-  return { id:deckId, meta, assets:(src.assets&&typeof src.assets==='object'?src.assets:{}), questions, byType, totalQuestions:questions.length, skipped, loadedAt:Date.now() };
+function normalizeDeck(raw,sourceName){
+  if(globalThis.SMC_DECK?.normalizeDeck) return globalThis.SMC_DECK.normalizeDeck(raw,{typeOrder:TYPE_ORDER,questionTypes:QuestionTypes,adapt:adaptDeckV2,cleanText:cleanDeckText,plainAnswer,normalizeContent,contentPrompt,resolveChoice:resolveChoiceAnswerIndex,answerList:choiceAnswerList,hash:Utils.hashStr,filename:sourceName||'未命名题库'});
+  throw new Error('题库规范化模块尚未加载。');
 }
 
 /* ============================================================
