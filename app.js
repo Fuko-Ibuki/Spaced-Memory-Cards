@@ -3838,27 +3838,16 @@ function bindTypographySettings(container){
     renderSettingsView(container);
   }));
 }
-function noteCalendarDate(value){
-  const raw=String(value??'').trim();
-  const d=value instanceof Date?value:/^\d{10,13}$/.test(raw)?new Date(Number(raw)):new Date(value);
-  return Number.isNaN(d.getTime())?null:d;
-}
 function noteCalendarKey(value){
-  const d=noteCalendarDate(value); if(!d) return '';
-  const calendarDate=new Date(d.getTime()+8*60*60*1000);
-  return `${calendarDate.getUTCFullYear()}-${String(calendarDate.getUTCMonth()+1).padStart(2,'0')}-${String(calendarDate.getUTCDate()).padStart(2,'0')}`;
+  return globalThis.SMC_NOTES?.getNotesCalendarDateKey?.(value) || '';
 }
 function buildNotesCalendar(pack){
   return globalThis.SMC_NOTES?.buildNotesCalendar?.(pack,{dateKey:noteCalendarKey}) || new Map();
 }
 function currentNotesReadingDate(pack){
-  const sections=[...document.querySelectorAll('.notes-document .note-section')];
-  const reading=sections.reduce((best,section)=>{
-    const top=section.getBoundingClientRect().top;
-    return top<=120 && (!best || top>best.getBoundingClientRect().top) ? section : best;
-  },null) || sections[0];
-  const source=(pack?.sections||[]).find(section=>`notes-section-${section.id}`===reading?.id);
-  return noteCalendarKey(source?.noteDate||source?.sourceTimestamp||pack?.importedAt);
+  return globalThis.SMC_NOTES?.getNotesReadingDate?.(pack,{
+    sections:document.querySelectorAll('.notes-document .note-section'),dateKey:noteCalendarKey
+  }) || '';
 }
 function notesCalendarModal(container,days,monthKey,readingKey=''){
   return globalThis.SMC_NOTES?.showNotesCalendar?.({
@@ -3929,24 +3918,7 @@ function renderNotesViewLegacy(container){
   });
   const clearNotesBtn=container.querySelector('#notes-clear-btn');
   if (clearNotesBtn) clearNotesBtn.onclick=()=>confirmModal('清空笔记？','这会删除已导入的 HTML 笔记包和收藏，不影响题库和学习记录。',async()=>{ await Store.remove(STORAGE_KEYS.notesPackage); await Store.remove(STORAGE_KEYS.notesBookmarks); await Store.remove(STORAGE_KEYS.notesHighlights); await Store.remove(STORAGE_KEYS.notesScrollY); App.notesPackage=null; App.notesScrollY=0; App.notesBookmarks=new Set(); App.notesHighlights={}; toast('已清空笔记',{icon:'🗑️'}); render(); },{danger:true,confirmLabel:'清空'});
-  const highlightButtons=container.querySelectorAll('.note-highlight-btn');
-  const syncHighlightMode=()=>highlightButtons.forEach(btn=>{ const on=App.notesHighlightMode && btn.closest('.note-card')?.id===App.notesHighlightCardId; btn.classList.toggle('on',on); btn.setAttribute('aria-pressed',String(on)); btn.title=on?'退出高亮模式':'高亮选中内容'; btn.setAttribute('aria-label',btn.title); });
-  highlightButtons.forEach(btn=>{
-    let pendingRange=null;
-    const captureHighlightRange=event=>{ const selection=window.getSelection(); if(selection?.rangeCount&&!selection.isCollapsed){ pendingRange=selection.getRangeAt(0).cloneRange(); event.preventDefault(); } };
-    btn.onpointerdown=captureHighlightRange;
-    btn.onmousedown=captureHighlightRange;
-    btn.onclick=event=>{ event.preventDefault(); event.stopPropagation(); const card=btn.closest('.note-card'), cardId=card?.id||'', cardBody=card?.querySelector('.note-rich'); const sameCard=App.notesHighlightMode&&App.notesHighlightCardId===cardId; const range=pendingRange||(()=>{ const selection=window.getSelection(); return selection?.rangeCount&&!selection.isCollapsed?selection.getRangeAt(0).cloneRange():null; })(); if(range&&cardBody){ const start=range.startContainer.nodeType===Node.ELEMENT_NODE?range.startContainer:range.startContainer.parentElement; const end=range.endContainer.nodeType===Node.ELEMENT_NODE?range.endContainer:range.endContainer.parentElement; if(cardBody.contains(start)&&cardBody.contains(end)) toggleNoteSelectionHighlight(cardBody,range); } if(sameCard){ App.notesHighlightMode=false; App.notesHighlightCardId=''; }else{ App.notesHighlightMode=true; App.notesHighlightCardId=cardId; } pendingRange=null; syncHighlightMode(); };
-  });
-  syncHighlightMode();
-  container.querySelectorAll('.note-rich').forEach(body=>body.onmouseup=()=>{
-    if(!App.notesHighlightMode) return;
-    App.notesHighlightCardId=body.closest('.note-card')?.id||'';
-    syncHighlightMode();
-    const selection=window.getSelection();
-    if(!selection?.rangeCount || selection.isCollapsed) return;
-    toggleNoteSelectionHighlight(body,selection.getRangeAt(0));
-  });
+  globalThis.SMC_NOTES?.bindNotesHighlightControls?.(container,{App,window,NodeClass:Node,toggleSelectionHighlight:toggleNoteSelectionHighlight});
   container.querySelectorAll('[data-note-bookmark]').forEach(bindNotesBookmarkControl);
   container.querySelectorAll('[data-note-test]').forEach(btn=>btn.onclick=event=>{ event.preventDefault(); event.stopPropagation(); startNoteTest(btn.dataset.noteTest); });
   App.notesTocObserver?.disconnect?.();
@@ -3961,43 +3933,13 @@ function renderNotesView(container){
 function bindNotesBookmarkControl(btn){ globalThis.SMC_NOTES?.bindNotesBookmarkControl?.(btn,toggleNotesBookmark); }
 function clearPendingNotesTocBookmarks(exceptId=''){ document.querySelectorAll('.notes-toc-bookmark[data-note-pending-cancel="true"]').forEach(marker=>{ if (exceptId && marker.dataset.noteBookmark===exceptId) return; marker.remove(); }); }
 function updateNotesHeadingClearance(){
-  const layout=document.querySelector('.notes-layout'), button=document.querySelector('.notes-toc.collapsed .notes-toc-action'), more=document.querySelector('.notes-more-btn');
-  if(!layout) return;
-  // Keep the fixed section title on the same vertical centerline as the floating directory/more controls.
-  const topnav=document.getElementById('topnav');
-  const navHeight=topnav && getComputedStyle(topnav).display!=='none' ? Math.ceil(topnav.getBoundingClientRect().height) : 0;
-  const stickyHeading=layout.querySelector('.note-section-heading');
-  const referenceControl=button||more;
-  const referenceRect=referenceControl?.getBoundingClientRect();
-  const headingHeight=Math.ceil(stickyHeading?.getBoundingClientRect().height||52);
-  const controlAlignedTop=referenceRect ? Math.round(referenceRect.top+(referenceRect.height-headingHeight)/2) : navHeight;
-  const stickyTopPx=Math.max(navHeight,controlAlignedTop);
-  const stickyTop=`${stickyTopPx}px`;
-  if(layout.style.getPropertyValue('--notes-sticky-top')!==stickyTop) layout.style.setProperty('--notes-sticky-top',stickyTop);
-  const headings=layout.querySelectorAll('.note-section-heading,.notes-document-heading');
-  if(!button){ headings.forEach(heading=>heading.classList.remove('needs-toc-clearance')); }
-  if(button){ const buttonRect=button.getBoundingClientRect(); headings.forEach(heading=>{ const rect=heading.getBoundingClientRect(); heading.classList.toggle('needs-toc-clearance', buttonRect.right>rect.left && buttonRect.left<rect.right && buttonRect.bottom>rect.top && buttonRect.top<rect.bottom); }); }
-  const moreRect=more?.getBoundingClientRect();
-  const calendar=document.querySelector('.notes-calendar-btn');
-  const calendarRect=calendar?.getBoundingClientRect();
-  headings.forEach(heading=>{
-    const rect=heading.getBoundingClientRect();
-    const moreOverlap=!!moreRect && moreRect.right>rect.left && moreRect.left<rect.right && moreRect.bottom>rect.top && moreRect.top<rect.bottom;
-    const calendarOverlap=!!calendarRect && calendarRect.right>rect.left && calendarRect.left<rect.right && calendarRect.bottom>rect.top && calendarRect.top<rect.bottom;
-    heading.classList.toggle('needs-more-clearance',moreOverlap);
-    heading.classList.toggle('needs-calendar-clearance',calendarOverlap);
-  });
+  return globalThis.SMC_NOTES?.updateNotesHeadingClearance?.(document,getComputedStyle);
 }
 if (!window.__smcNotesClearanceBound){
   window.__smcNotesClearanceBound=true;
-  let notesClearanceFrame=0;
-  const scheduleNotesHeadingClearance=()=>{
-    if (notesClearanceFrame) return;
-    notesClearanceFrame=requestAnimationFrame(()=>{ notesClearanceFrame=0; updateNotesHeadingClearance(); });
-  };
-  window.addEventListener('resize',scheduleNotesHeadingClearance,{passive:true});
-  window.addEventListener('scroll',scheduleNotesHeadingClearance,{passive:true});
+  globalThis.SMC_NOTES?.bindNotesHeadingClearance?.({window,update:updateNotesHeadingClearance});
 }
+
 function alignNotesTocToActive(){ const body=document.querySelector('.notes-toc-body'), active=document.querySelector('.notes-toc-link.active'); if(!body||!active) return; const bodyRect=body.getBoundingClientRect(), activeRect=active.getBoundingClientRect(); if(activeRect.top<bodyRect.top) body.scrollTop-=bodyRect.top-activeRect.top+8; else if(activeRect.bottom>bodyRect.bottom) body.scrollTop+=activeRect.bottom-bodyRect.bottom+8; }
 function alignNotesTocToItem(id){ const body=document.querySelector('.notes-toc-body'), item=[...document.querySelectorAll('.notes-toc-link')].find(link=>link.dataset.noteTarget===`note-${id}`); if(!body||!item) return; item.scrollIntoView({block:'nearest',inline:'nearest'}); }
 async function toggleNotesBookmark(id, button){

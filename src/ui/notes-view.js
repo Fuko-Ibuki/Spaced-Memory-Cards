@@ -202,6 +202,15 @@ export function buildNotesCalendar(pack, { dateKey }) {
   return days;
 }
 
+/** Normalize supported date inputs and retain the notes calendar's UTC+8 day rule. */
+export function getNotesCalendarDateKey(value) {
+  const raw = String(value ?? '').trim();
+  const date = value instanceof Date ? value : /^\d{10,13}$/.test(raw) ? new Date(Number(raw)) : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const calendarDate = new Date(date.getTime() + 8 * 60 * 60 * 1000);
+  return `${calendarDate.getUTCFullYear()}-${String(calendarDate.getUTCMonth() + 1).padStart(2, '0')}-${String(calendarDate.getUTCDate()).padStart(2, '0')}`;
+}
+
 /** Bind the calendar launcher while leaving calendar data and modal behavior injectable. */
 export function bindNotesCalendarButton(container, { getDays, getReadingDate, getMonth, setMonth = () => {}, showCalendar = () => {} } = {}) {
   const button = container.querySelector('.notes-calendar-btn');
@@ -268,6 +277,120 @@ export function showNotesCalendar({ days, monthKey, readingKey = '', dateKey, es
   }; });
   document.body.appendChild(overlay);
   return overlay;
+}
+
+/** Derive the reading date from the section nearest the sticky reading boundary. */
+export function getNotesReadingDate(pack, { sections, dateKey }) {
+  const visibleSections = [...sections];
+  const reading = visibleSections.reduce((best, section) => {
+    const top = section.getBoundingClientRect().top;
+    return top <= 120 && (!best || top > best.getBoundingClientRect().top) ? section : best;
+  }, null) || visibleSections[0];
+  const source = (pack?.sections || []).find((section) => `notes-section-${section.id}` === reading?.id);
+  return dateKey(source?.noteDate || source?.sourceTimestamp || pack?.importedAt);
+}
+
+/** Bind article highlight mode and text-selection highlighting. */
+export function bindNotesHighlightControls(container, { App, window = globalThis.window, NodeClass = globalThis.Node, toggleSelectionHighlight } = {}) {
+  const buttons = [...container.querySelectorAll('.note-highlight-btn')];
+  const sync = () => buttons.forEach((button) => {
+    const active = App.notesHighlightMode && button.closest('.note-card')?.id === App.notesHighlightCardId;
+    button.classList.toggle('on', Boolean(active));
+    button.setAttribute('aria-pressed', String(Boolean(active)));
+    button.title = active ? '退出高亮模式' : '高亮选中内容';
+    button.setAttribute('aria-label', button.title);
+  });
+  buttons.forEach((button) => {
+    let pendingRange = null;
+    const captureRange = (event) => {
+      const selection = window.getSelection();
+      if (selection?.rangeCount && !selection.isCollapsed) {
+        pendingRange = selection.getRangeAt(0).cloneRange();
+        event.preventDefault();
+      }
+    };
+    button.onpointerdown = captureRange;
+    button.onmousedown = captureRange;
+    button.onclick = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const card = button.closest('.note-card');
+      const cardId = card?.id || '';
+      const body = card?.querySelector('.note-rich');
+      const sameCard = App.notesHighlightMode && App.notesHighlightCardId === cardId;
+      const selection = window.getSelection();
+      const range = pendingRange || (selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0).cloneRange() : null);
+      if (range && body) {
+        const start = range.startContainer.nodeType === NodeClass.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+        const end = range.endContainer.nodeType === NodeClass.ELEMENT_NODE ? range.endContainer : range.endContainer.parentElement;
+        if (body.contains(start) && body.contains(end)) toggleSelectionHighlight(body, range);
+      }
+      if (sameCard) {
+        App.notesHighlightMode = false;
+        App.notesHighlightCardId = '';
+      } else {
+        App.notesHighlightMode = true;
+        App.notesHighlightCardId = cardId;
+      }
+      pendingRange = null;
+      sync();
+    };
+  });
+  sync();
+  container.querySelectorAll('.note-rich').forEach((body) => { body.onmouseup = () => {
+    if (!App.notesHighlightMode) return;
+    App.notesHighlightCardId = body.closest('.note-card')?.id || '';
+    sync();
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return;
+    toggleSelectionHighlight(body, selection.getRangeAt(0));
+  }; });
+  return sync;
+}
+
+/** Align sticky notes headings with floating controls and avoid visual collisions. */
+export function updateNotesHeadingClearance(document = globalThis.document, getStyle = globalThis.getComputedStyle) {
+  const layout = document.querySelector('.notes-layout');
+  const button = document.querySelector('.notes-toc.collapsed .notes-toc-action');
+  const more = document.querySelector('.notes-more-btn');
+  if (!layout) return;
+  const topnav = document.getElementById('topnav');
+  const navHeight = topnav && getStyle(topnav).display !== 'none' ? Math.ceil(topnav.getBoundingClientRect().height) : 0;
+  const stickyHeading = layout.querySelector('.note-section-heading');
+  const referenceRect = (button || more)?.getBoundingClientRect();
+  const headingHeight = Math.ceil(stickyHeading?.getBoundingClientRect().height || 52);
+  const controlAlignedTop = referenceRect ? Math.round(referenceRect.top + (referenceRect.height - headingHeight) / 2) : navHeight;
+  const stickyTop = `${Math.max(navHeight, controlAlignedTop)}px`;
+  if (layout.style.getPropertyValue('--notes-sticky-top') !== stickyTop) layout.style.setProperty('--notes-sticky-top', stickyTop);
+  const headings = layout.querySelectorAll('.note-section-heading,.notes-document-heading');
+  if (!button) headings.forEach((heading) => heading.classList.remove('needs-toc-clearance'));
+  if (button) {
+    const buttonRect = button.getBoundingClientRect();
+    headings.forEach((heading) => {
+      const rect = heading.getBoundingClientRect();
+      heading.classList.toggle('needs-toc-clearance', buttonRect.right > rect.left && buttonRect.left < rect.right && buttonRect.bottom > rect.top && buttonRect.top < rect.bottom);
+    });
+  }
+  const moreRect = more?.getBoundingClientRect();
+  const calendarRect = document.querySelector('.notes-calendar-btn')?.getBoundingClientRect();
+  headings.forEach((heading) => {
+    const rect = heading.getBoundingClientRect();
+    const overlaps = (controlRect) => Boolean(controlRect && controlRect.right > rect.left && controlRect.left < rect.right && controlRect.bottom > rect.top && controlRect.top < rect.bottom);
+    heading.classList.toggle('needs-more-clearance', overlaps(moreRect));
+    heading.classList.toggle('needs-calendar-clearance', overlaps(calendarRect));
+  });
+}
+
+/** Coalesce notes heading measurements to one animation frame per scroll/resize burst. */
+export function bindNotesHeadingClearance({ window = globalThis.window, requestFrame = globalThis.requestAnimationFrame, update = () => {} } = {}) {
+  let frame = 0;
+  const schedule = () => {
+    if (frame) return;
+    frame = requestFrame(() => { frame = 0; update(); });
+  };
+  window.addEventListener('resize', schedule, { passive:true });
+  window.addEventListener('scroll', schedule, { passive:true });
+  return schedule;
 }
 
 /** Add persistent zoom toggles to note figures and standalone media blocks. */

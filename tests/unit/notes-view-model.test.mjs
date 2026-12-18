@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, showNotesCalendar } from '../../src/ui/notes-view.js';
+import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, showNotesCalendar, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -288,4 +288,61 @@ test('notes calendar dialog renders month grid, navigates sections and advances 
   overlays[1].querySelectorAll('[data-notes-calendar-target]')[0].onclick();
   assert.deepEqual(scrolled,[{top:150,behavior:'auto'}]);
   assert.deepEqual(navigation,[true]);
+});
+
+test('notes reading date follows the section at the sticky reading boundary', () => {
+  const sections=[{id:'notes-section-a',getBoundingClientRect:()=>({top:-40})},{id:'notes-section-b',getBoundingClientRect:()=>({top:80})},{id:'notes-section-c',getBoundingClientRect:()=>({top:200})}];
+  const pack={importedAt:'fallback',sections:[{id:'a',noteDate:'date-a'},{id:'b',noteDate:'date-b'},{id:'c'}]};
+  assert.equal(getNotesReadingDate(pack,{sections,dateKey:(value)=>({ 'date-a':'2026-02-01','date-b':'2026-02-02',fallback:'fallback-date' }[value]||'')}),'2026-02-02');
+});
+
+test('notes calendar date keys normalize timestamps with the established UTC+8 boundary', () => {
+  assert.equal(getNotesCalendarDateKey('2026-12-17T16:30:00Z'),'2026-12-18');
+  assert.equal(getNotesCalendarDateKey('1797553800'),'1970-01-22');
+  assert.equal(getNotesCalendarDateKey('not a date'),'');
+});
+
+test('notes highlight controls toggle mode and apply only contained text ranges', () => {
+  const classes=new Set(); const callbacks=[]; const body={contains:()=>true,onmouseup:null,closest:()=>card};
+  const card={id:'note-one',querySelector:()=>body};
+  const range={startContainer:{nodeType:1},endContainer:{nodeType:1},cloneRange(){return this;}};
+  const selection={rangeCount:1,isCollapsed:false,getRangeAt:()=>range};
+  const window={getSelection:()=>selection};
+  const button={closest:()=>card,classList:{toggle:(name,on)=>on?classes.add(name):classes.delete(name)},setAttribute:(name,value)=>{button[name]=value;},onpointerdown:null,onmousedown:null,onclick:null};
+  const container={querySelectorAll:(selector)=>selector==='.note-highlight-btn'?[button]:[body]};
+  const app={notesHighlightMode:false,notesHighlightCardId:''};
+  bindNotesHighlightControls(container,{App:app,window,NodeClass:{ELEMENT_NODE:1},toggleSelectionHighlight:(...args)=>callbacks.push(args)});
+  button.onpointerdown({preventDefault(){}});
+  button.onclick({preventDefault(){},stopPropagation(){}});
+  assert.equal(app.notesHighlightMode,true);
+  assert.equal(button['aria-pressed'],'true');
+  assert.equal(callbacks.length,1);
+  body.onmouseup();
+  assert.equal(callbacks.length,2);
+  button.onclick({preventDefault(){},stopPropagation(){}});
+  assert.equal(app.notesHighlightMode,false);
+  assert.equal(button['aria-pressed'],'false');
+});
+
+test('notes heading clearance listener coalesces repeated scroll and resize events', () => {
+  const handlers={}; let callback; let updates=0;
+  const window={addEventListener:(type,handler,options)=>{handlers[type]={handler,options};}};
+  const schedule=bindNotesHeadingClearance({window,requestFrame:(fn)=>{callback=fn;return 1;},update:()=>updates++});
+  handlers.scroll.handler(); handlers.resize.handler();
+  assert.equal(updates,0);
+  callback();
+  assert.equal(updates,1);
+  schedule(); callback();
+  assert.equal(updates,2);
+});
+
+test('notes heading clearance aligns sticky offset and toggles overlaps', () => {
+  const layout={style:{value:'',getPropertyValue:()=>layout.style.value,setProperty:(key,value)=>{layout.style.value=value;}},querySelector:()=>({getBoundingClientRect:()=>({height:52})}),querySelectorAll:()=>[heading]};
+  const classes=new Set(); const heading={getBoundingClientRect:()=>({left:10,right:90,top:100,bottom:140}),classList:{toggle:(name,on)=>on?classes.add(name):classes.delete(name),remove:(name)=>classes.delete(name)}};
+  const floating={getBoundingClientRect:()=>({left:20,right:60,top:90,bottom:130,height:40})};
+  const document={querySelector:(selector)=>selector==='.notes-layout'?layout:selector==='.notes-toc.collapsed .notes-toc-action'?floating:selector==='.notes-more-btn'?null:selector==='.notes-calendar-btn'?null:null,getElementById:()=>null};
+  updateNotesHeadingClearance(document,()=>({display:'none'}));
+  assert.equal(layout.style.value,'84px');
+  assert.equal(classes.has('needs-toc-clearance'),true);
+  assert.equal(classes.has('needs-more-clearance'),false);
 });
