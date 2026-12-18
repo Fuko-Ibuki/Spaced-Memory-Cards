@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType, deriveProgressTotals } from '../../src/domain/progress/statistics.js';
+import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, normalizeNotebookMap } from '../../src/domain/progress/statistics.js';
 import { recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
@@ -35,4 +35,13 @@ test('streak rebuild sorts unique dates and resets only when the last day is sta
   const dateKey = (value) => value;
   assert.deepEqual(recomputeStreakFromSessions(sessions,{dateKey,today:'2026-12-18',yesterday:'2026-12-17'}),{current:3,longest:3,lastDate:'2026-12-17'});
   assert.deepEqual(recomputeStreakFromSessions(sessions,{dateKey,today:'2026-12-20',yesterday:'2026-12-19'}),{current:0,longest:3,lastDate:'2026-12-17'});
+});
+
+test('notebook normalization deduplicates IDs and wrong-book derivation honors retry outcomes', () => {
+  assert.deepEqual(normalizeNotebookMap({d:['q1','q1',null,2],broken:null}),{d:['q1','2'],broken:[]});
+  const sessions = [
+    {deckId:'d',startedAt:1,details:[{uid:'q1',status:'no'},{uid:'q2',status:'no'}]},
+    {deckId:'d',startedAt:2,sourceScope:'wrong',details:[{uid:'q1',status:'ok'}]},
+  ];
+  assert.deepEqual(deriveWrongBookFromSessions(sessions,{}),{d:['q2']});
 });

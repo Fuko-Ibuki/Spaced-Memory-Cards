@@ -40,3 +40,30 @@ export function deriveProgressTotals(sessions) {
   }
   return { totals, questionStats };
 }
+
+/** Normalize notebook collections without retaining duplicate or empty IDs. */
+export function normalizeNotebookMap(book, normalizeUidList = (list) => Array.isArray(list) ? [...new Set(list.filter(Boolean).map(String))] : []) {
+  const output = {};
+  if (!book || typeof book !== 'object' || Array.isArray(book)) return output;
+  for (const deckId of Object.keys(book)) output[deckId] = normalizeUidList(book[deckId]);
+  return output;
+}
+
+/** Rebuild wrong-book membership in chronological order while honoring wrong-only retries. */
+export function deriveWrongBookFromSessions(sessions, baseBook = {}, normalizeUidList) {
+  const output = normalizeNotebookMap(baseBook, normalizeUidList);
+  const ordered = (Array.isArray(sessions) ? sessions : []).filter((session) => session?.deckId)
+    .slice().sort((left, right) => (left.startedAt || left.endedAt || 0) - (right.startedAt || right.endedAt || 0));
+  for (const session of ordered) {
+    const list = output[session.deckId] || (output[session.deckId] = []);
+    for (const detail of session.details || []) {
+      if (!detail?.uid) continue;
+      if (detail.status === 'no' && !list.includes(detail.uid)) list.push(detail.uid);
+      if (session.sourceScope === 'wrong' && detail.status === 'ok') {
+        const index = list.indexOf(detail.uid);
+        if (index >= 0) list.splice(index, 1);
+      }
+    }
+  }
+  return output;
+}

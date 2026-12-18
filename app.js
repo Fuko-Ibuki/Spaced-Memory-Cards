@@ -4096,31 +4096,10 @@ function rebuildProgressDerivedState(){
   App.progress.questionStats = derived.questionStats;
 }
 function normalizeNotebookMap(book){
-  const out = {};
-  if (!book || typeof book!=='object') return out;
-  Object.keys(book).forEach(deckId=>{
-    out[deckId] = normalizeUidList(book[deckId]);
-  });
-  return out;
+  return globalThis.SMC_PROGRESS?.normalizeNotebookMap?.(book,normalizeUidList) || {};
 }
 function deriveWrongBookFromSessions(sessions, baseBook={}){
-  const out = normalizeNotebookMap(baseBook);
-  const ordered = (Array.isArray(sessions) ? sessions : [])
-    .filter(s=>s && s.deckId)
-    .slice()
-    .sort((a,b)=>(a.startedAt||a.endedAt||0) - (b.startedAt||b.endedAt||0));
-  ordered.forEach(s=>{
-    const list = out[s.deckId] || (out[s.deckId] = []);
-    (s.details || []).forEach(d=>{
-      if (!d || !d.uid) return;
-      if (d.status==='no' && !list.includes(d.uid)) list.push(d.uid);
-      if (s.sourceScope==='wrong' && d.status==='ok'){
-        const idx = list.indexOf(d.uid);
-        if (idx>=0) list.splice(idx, 1);
-      }
-    });
-  });
-  return out;
+  return globalThis.SMC_PROGRESS?.deriveWrongBookFromSessions?.(sessions,baseBook,normalizeUidList) || {};
 }
 async function deleteSessionRecord(id){
   App.progress.deletedSessionIds = Array.from(new Set([...(App.progress.deletedSessionIds||[]), id]));
