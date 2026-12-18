@@ -9,6 +9,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const notes = await import('./domain/notes/identity.js');
   const selection = await import('./domain/deck/selection.js');
   const deck = await import('./domain/deck/normalize.js');
+  const session = await import('./domain/session/lifecycle.js');
   const router = await import('./core/router.js');
   const store = await import('./core/store.js');
   const settings = await import('./core/settings.js');
@@ -19,6 +20,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   win.SMC_NOTES = notes;
   win.SMC_SELECTION = selection;
   win.SMC_DECK = deck;
+  win.SMC_SESSION = session;
   win.SMC_CORE = { ...router, ...store, ...settings, ...progress };
   if (!doc.querySelector('script[data-smc-legacy]')) {
     const script = doc.createElement('script');

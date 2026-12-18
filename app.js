@@ -2538,22 +2538,7 @@ function startSession(){
   const deck = App.deck, s = App.settings;
   const queue = buildQueue(deck, s);
   if (!queue.length){ toast('没有可学习的题目，请检查题型筛选 / 到期范围设置', {icon:'⚠️'}); return; }
-  App.session = {
-    mode:s.mode, selectionMode:!!s.selectionMode, status:'active', phase:'quiz',
-    queue, totalInitial:queue.length,
-    sourceScope:s.sourceScope||'all',
-    chapterFilter:s.chapterFilter||'all',
-    baseSrs:Utils.deepClone(App.srs||{}),
-    questionSnapshots:queue.map(snapshotQuestion),
-    paperUids:queue.map(q=>q.uid),
-    revealed:false, annotationOpen:false, annotationDraft:'', selectedOptionIdx:null, selectedOptionIdxs:[], selectedPerBlank:null, activeBlankIdx:0, selectedTF:null, userTextAnswer:'',
-    feedbackFlash:null, lastUserInput:null, lastGradeCorrect:null,
-    requeueCounts:{}, results:[], gradingIndex:0, answeredStack:[], completedUids:[],
-    startedAt:Date.now(), cardStartedAt:Date.now(), paused:false, pausedAt:null, pausedMs:0,
-    timeLimitEnabled:!!s.timeLimitEnabled,
-    timeLimitMs:s.timeLimitEnabled ? Utils.clamp(Number(s.timeLimitMinutes)||15, 1, TIME_LIMIT_MAX_MINUTES)*60000 : 0,
-    timeExpired:false
-  };
+  App.session = globalThis.SMC_SESSION?.createSession ? globalThis.SMC_SESSION.createSession({mode:s.mode,queue,settings:s,srs:App.srs||{},now:Date.now,clone:Utils.deepClone}) : {mode:s.mode,selectionMode:!!s.selectionMode,status:'active',phase:'quiz',queue,totalInitial:queue.length,sourceScope:s.sourceScope||'all',chapterFilter:s.chapterFilter||'all',baseSrs:Utils.deepClone(App.srs||{}),questionSnapshots:queue.map(snapshotQuestion),paperUids:queue.map(q=>q.uid),revealed:false,annotationOpen:false,annotationDraft:'',selectedOptionIdx:null,selectedOptionIdxs:[],selectedPerBlank:null,activeBlankIdx:0,selectedTF:null,userTextAnswer:'',feedbackFlash:null,lastUserInput:null,lastGradeCorrect:null,requeueCounts:{},results:[],gradingIndex:0,answeredStack:[],completedUids:[],startedAt:Date.now(),cardStartedAt:Date.now(),paused:false,pausedAt:null,pausedMs:0,timeLimitEnabled:!!s.timeLimitEnabled,timeLimitMs:s.timeLimitEnabled?Utils.clamp(Number(s.timeLimitMinutes)||15,1,TIME_LIMIT_MAX_MINUTES)*60000:0,timeExpired:false};
   App.view = 'quiz';
   persistActiveSession();
   render();
