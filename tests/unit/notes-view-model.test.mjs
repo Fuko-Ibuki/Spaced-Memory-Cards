@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesImport, bindNotesMoreMenu, bindNotesPageDrop, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, highlightNoteSearchMatch, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
+import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesImport, bindNotesMoreMenu, bindNotesPageDrop, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, highlightNoteSearchMatch, openNotesSearchModal, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -447,4 +447,18 @@ test('notes importer supports keyboard selection and filters local drops', () =>
   assert.equal(input.value,'');
   events.drop({preventDefault(){},dataTransfer:{files:[{name:'valid.htm'},{name:'invalid.txt'},{name:'notes.zip'}]}});
   assert.deepEqual(calls[1],['valid.htm','notes.zip']);
+});
+
+test('notes search dialog paints results and navigates to the selected article', () => {
+  const calls=[]; let inputHandler; const resultButton={dataset:{notesSearchTarget:'article-a'},onclick:null};
+  const input={value:'needle',addEventListener:(type,handler)=>{if(type==='input')inputHandler=handler;},focus:()=>calls.push(['focus'])};
+  const results={innerHTML:'',querySelectorAll:()=>[resultButton]}; const closeButton={onclick:null}; const overlay={onclick:null};
+  const root={innerHTML:'',querySelector:(selector)=>selector==='[data-notes-modal-search]'?input:selector==='[data-notes-search-results]'?results:selector==='.notes-filter-close'?closeButton:overlay};
+  const target={getBoundingClientRect:()=>({top:200})}; const app={notesPackage:{},notesFilter:{search:'old'}};
+  assert.equal(openNotesSearchModal({root,App:app,escapeHtml:(value)=>String(value),closeModal:()=>calls.push(['close']),render:()=>calls.push(['render']),document:{getElementById:(id)=>id==='note-article-a'?target:null},window:{scrollY:40,scrollTo:(options)=>calls.push(['scroll',options])},requestFrame:(fn)=>fn(),searchNotes:()=>[{article:{id:'article-a',title:'Title',body:'body markup'},section:{title:'Chapter'}}],buildSnippet:()=> 'snippet',highlightMatch:(node,query)=>calls.push(['highlight',query])}),true);
+  inputHandler({stopPropagation(){}});
+  assert.match(results.innerHTML,/Title/);
+  assert.match(results.innerHTML,/snippet/);
+  resultButton.onclick();
+  assert.deepEqual(calls,[['focus'],['close'],['scroll',{top:150,behavior:'auto'}],['highlight','needle']]);
 });

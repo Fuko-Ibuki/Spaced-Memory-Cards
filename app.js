@@ -3982,14 +3982,11 @@ function highlightNoteSearchMatch(target,query){
   });
 }
 function openNotesSearchModal(){
-  const root=document.getElementById('modal-root'); if(!root) return;
-  const current=App.notesFilter?.search||'';
-  const rows=()=>globalThis.SMC_NOTES?.searchNotes?.(App.notesPackage,root.querySelector('[data-notes-modal-search]')?.value||'',20) || [];
-  root.innerHTML=`<div class="modal-overlay notes-search-overlay" id="modal-overlay"><div class="modal-box notes-search-modal" role="dialog" aria-modal="true" aria-labelledby="notes-search-title"><button type="button" class="notes-filter-close" aria-label="关闭">􀆄</button><h3 id="notes-search-title">搜索笔记</h3><div class="notes-search-field"><span aria-hidden="true">􀊫</span><input type="search" autofocus placeholder="搜索笔记标题或内容" value="${Utils.escapeHtml(current)}" data-notes-modal-search></div><div class="notes-search-results" data-notes-search-results></div></div></div>`;
-  const input=root.querySelector('[data-notes-modal-search]'); const results=root.querySelector('[data-notes-search-results]');
-  const paint=()=>{const found=rows(); results.innerHTML=found.map(({article,section})=>{const snippet=globalThis.SMC_NOTES?.buildNotesSearchSnippet?.(article.body,input.value)||''; return `<button type="button" class="notes-search-result" data-notes-search-target="${Utils.escapeHtml(article.id)}"><strong>${Utils.escapeHtml(article.title)}</strong><span>${Utils.escapeHtml(snippet)}</span><small>${Utils.escapeHtml(section.title)}</small></button>`;}).join(''); results.querySelectorAll('[data-notes-search-target]').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.notesSearchTarget;const q=input.value.trim();closeModal();const jump=()=>{const target=document.getElementById(`note-${id}`);if(!target){App.notesFilter={...App.notesFilter,subject:'all',type:'all',bookmarked:false,search:''};render();requestAnimationFrame(()=>requestAnimationFrame(jump));return;} window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-90),behavior:'auto'});if(q) requestAnimationFrame(()=>highlightNoteSearchMatch(target,q));};requestAnimationFrame(jump);});};
-  input.addEventListener('input',event=>{event.stopPropagation(); paint();}); paint();
-  root.querySelector('.notes-filter-close').onclick=closeModal; root.querySelector('.notes-search-overlay').onclick=event=>{if(event.target===event.currentTarget) closeModal();}; requestAnimationFrame(()=>input.focus());
+  return globalThis.SMC_NOTES?.openNotesSearchModal?.({
+    root:document.getElementById('modal-root'),App,escapeHtml:Utils.escapeHtml,closeModal,render,
+    document,window,requestFrame:requestAnimationFrame,highlightMatch:highlightNoteSearchMatch,
+    searchNotes:globalThis.SMC_NOTES?.searchNotes,buildSnippet:globalThis.SMC_NOTES?.buildNotesSearchSnippet
+  });
 }
 function openNotesFilterModal(subjects,types){
   const root=document.getElementById('modal-root'); if(!root) return;

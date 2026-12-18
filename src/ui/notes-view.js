@@ -756,6 +756,46 @@ export function bindNotesImport(container, { onFiles = () => {} } = {}) {
   return true;
 }
 
+/** Open and wire the searchable notes result dialog. */
+export function openNotesSearchModal({ root, App, escapeHtml = String, closeModal = () => {}, render = () => {}, document = globalThis.document, window = globalThis.window, requestFrame = globalThis.requestAnimationFrame, highlightMatch = () => {}, searchNotes = () => [], buildSnippet = () => '' } = {}) {
+  if (!root) return false;
+  const current = App.notesFilter?.search || '';
+  const rows = () => searchNotes(App.notesPackage, root.querySelector('[data-notes-modal-search]')?.value || '', 20);
+  root.innerHTML = `<div class="modal-overlay notes-search-overlay" id="modal-overlay"><div class="modal-box notes-search-modal" role="dialog" aria-modal="true" aria-labelledby="notes-search-title"><button type="button" class="notes-filter-close" aria-label="关闭">􀆄</button><h3 id="notes-search-title">搜索笔记</h3><div class="notes-search-field"><span aria-hidden="true">􀊫</span><input type="search" autofocus placeholder="搜索笔记标题或内容" value="${escapeHtml(current)}" data-notes-modal-search></div><div class="notes-search-results" data-notes-search-results></div></div></div></div>`;
+  const input = root.querySelector('[data-notes-modal-search]');
+  const results = root.querySelector('[data-notes-search-results]');
+  const paint = () => {
+    const found = rows();
+    results.innerHTML = found.map(({ article, section }) => {
+      const snippet = buildSnippet(article.body, input.value);
+      return `<button type="button" class="notes-search-result" data-notes-search-target="${escapeHtml(article.id)}"><strong>${escapeHtml(article.title)}</strong><span>${escapeHtml(snippet)}</span><small>${escapeHtml(section.title)}</small></button>`;
+    }).join('');
+    results.querySelectorAll('[data-notes-search-target]').forEach((button) => { button.onclick = () => {
+      const id = button.dataset.notesSearchTarget;
+      const query = input.value.trim();
+      closeModal();
+      const jump = () => {
+        const target = document.getElementById(`note-${id}`);
+        if (!target) {
+          App.notesFilter = { ...App.notesFilter, subject:'all', type:'all', bookmarked:false, search:'' };
+          render();
+          requestFrame(() => requestFrame(jump));
+          return;
+        }
+        window.scrollTo({ top:Math.max(0, target.getBoundingClientRect().top + window.scrollY - 90), behavior:'auto' });
+        if (query) requestFrame(() => highlightMatch(target, query));
+      };
+      requestFrame(jump);
+    }; });
+  };
+  input.addEventListener('input', (event) => { event.stopPropagation(); paint(); });
+  paint();
+  root.querySelector('.notes-filter-close').onclick = closeModal;
+  root.querySelector('.notes-search-overlay').onclick = (event) => { if (event.target === event.currentTarget) closeModal(); };
+  requestFrame(() => input.focus());
+  return true;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];
