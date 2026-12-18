@@ -24,3 +24,12 @@ test('router tears down old view and removes listener on stop', () => {
   assert.deepEqual(calls, ['destroy', 'settings destroy']);
   assert.equal(events.size, 0);
 });
+
+test('state bridge preserves object identity while observing mutable property writes', async () => {
+  const { createStateBridge } = await import('../../src/core/store.js');
+  const target = { view: 'load' }; const events = [];
+  const bridge = createStateBridge(target, (...event) => events.push(event));
+  bridge.view = 'setup'; delete bridge.view;
+  assert.equal(bridge.view, target.view);
+  assert.deepEqual(events.map(([key, value]) => [key, value]), [['view', 'setup'], ['view', undefined]]);
+});

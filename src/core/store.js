@@ -28,3 +28,13 @@ export function createStore(initialState = {}) {
     clear: () => { listeners.clear(); }
   });
 }
+
+/** Proxy an existing mutable object into a selector store without changing identity. */
+export function createStateBridge(target, onWrite = () => {}) {
+  if (!target || typeof target !== 'object') throw new TypeError('Bridge target must be an object');
+  const proxy = new Proxy(target, {
+    set(object, key, value) { const previous = object[key]; object[key] = value; if (!Object.is(previous, value)) onWrite(key, value, previous); return true; },
+    deleteProperty(object, key) { const existed = key in object; const previous = object[key]; delete object[key]; if (existed) onWrite(key, undefined, previous); return true; }
+  });
+  return proxy;
+}

@@ -769,7 +769,7 @@ function normalizeDeck(raw,sourceName){
 /* ============================================================
    §5. 全局状态 & 持久化设置/进度的读写
    ============================================================ */
-const App = {
+const initialAppState = {
   view:'load',
   deck:null,
   localDecks:[],
@@ -802,6 +802,7 @@ const App = {
   notesImageZoom:{},
   notesFilter:{subject:'all',type:'all',bookmarked:false,search:''}
 };
+const App = globalThis.SMC_CORE?.createStateBridge ? globalThis.SMC_CORE.createStateBridge(initialAppState) : initialAppState;
 
 const legacyRouteNames=['load','setup','quiz','grading','report','stats','notes','settings','record','browse'];
 const legacyRouter=globalThis.SMC_CORE?.createRouter ? globalThis.SMC_CORE.createRouter({window,routes:Object.fromEntries(legacyRouteNames.map(name=>[name,{mount:()=>({destroy(){}})}])),onNotFound:()=>{}}) : null;
