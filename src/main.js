@@ -6,6 +6,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const srs = await import('./domain/srs/schedule.js');
   const grading = await import('./domain/grading/fill-blanks.js');
   const storage = await import('./core/storage.js');
+  const archive = await import('./core/zip.js');
   const notes = await import('./domain/notes/identity.js');
   const notesViewModel = await import('./domain/notes/view-model.js');
   const noteSearch = await import('./domain/notes/search.js');
@@ -34,6 +35,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   win.SMC_SRS = srs;
   win.SMC_GRADING = grading;
   win.SMC_STORAGE = storage;
+  win.SMC_ARCHIVE = archive;
   win.SMC_NOTES = { ...notes, ...notesViewModel, ...noteSearch, renderNotesToc: notesView.renderNotesToc, renderNotesSections: notesView.renderNotesSections, renderNotesPage: notesView.renderNotesPage, bindNotesBookmarkControl: notesView.bindNotesBookmarkControl, renderNotesFilterMenu: notesView.renderNotesFilterMenu, renderNotesMoreMenu: notesView.renderNotesMoreMenu, bindNotesFilterControls: notesView.bindNotesFilterControls, bindNotesMoreMenu: notesView.bindNotesMoreMenu, bindNotesBackToTop: notesView.bindNotesBackToTop, bindNotesTocControls: notesView.bindNotesTocControls, bindNotesTocNavigation: notesView.bindNotesTocNavigation, bindNotesHeadingClearance: notesView.bindNotesHeadingClearance, updateNotesHeadingClearance: notesView.updateNotesHeadingClearance, buildNotesCalendar: notesView.buildNotesCalendar, getNotesCalendarDateKey: notesView.getNotesCalendarDateKey, bindNotesCalendarButton: notesView.bindNotesCalendarButton, showNotesCalendar: notesView.showNotesCalendar, getNotesReadingDate: notesView.getNotesReadingDate, bindNotesHighlightControls: notesView.bindNotesHighlightControls, restoreNotesHighlights: notesView.restoreNotesHighlights, applyNoteHighlight: notesView.applyNoteHighlight, toggleNoteHighlightSelection: notesView.toggleNoteHighlightSelection, clearPendingNotesTocBookmarks: notesView.clearPendingNotesTocBookmarks, toggleNotesBookmark: notesView.toggleNotesBookmark, bindNotesPageDrop: notesView.bindNotesPageDrop, bindNotesImport: notesView.bindNotesImport, openNotesSearchModal: notesView.openNotesSearchModal, openNotesFilterModal: notesView.openNotesFilterModal, highlightNoteSearchMatch: notesView.highlightNoteSearchMatch, getNoteRangeAtTextOffset: notesView.getNoteRangeAtTextOffset, getNoteTextOffset: notesView.getNoteTextOffset, getNoteSelectedTextLength: notesView.getNoteSelectedTextLength, bindNotesImageZoom: notesView.bindNotesImageZoom, createNotesScrollController: notesView.createNotesScrollController };
   win.SMC_SELECTION = selection;
   win.SMC_DECK = deck;

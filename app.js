@@ -4048,14 +4048,7 @@ function sanitizeProgressForExport(progress){
   out.wrongBook = deriveWrongBookFromSessions(out.sessions, out.wrongBook);
   return out;
 }
-function zipCrc32(bytes){ let c=~0; for(const b of bytes){ c^=b; for(let i=0;i<8;i++) c=(c>>>1)^((c&1)?0xEDB88320:0); } return (~c)>>>0; }
-function zipU16(view,offset,value){ view.setUint16(offset,value,true); }
-function zipU32(view,offset,value){ view.setUint32(offset,value>>>0,true); }
-function makeStoredZip(files){
-  const enc=new TextEncoder(), parts=[], central=[]; let offset=0;
-  for(const file of files){ const name=enc.encode(file.name), data=typeof file.text==='string'?enc.encode(file.text):file.data, crc=zipCrc32(data), head=new Uint8Array(30+name.length); const v=new DataView(head.buffer); zipU32(v,0,0x04034b50); zipU16(v,4,20); zipU16(v,8,0); zipU32(v,14,crc); zipU32(v,18,data.length); zipU32(v,22,data.length); zipU16(v,26,name.length); head.set(name,30); parts.push(head,data); const cd=new Uint8Array(46+name.length); const cv=new DataView(cd.buffer); zipU32(cv,0,0x02014b50); zipU16(cv,4,20); zipU16(cv,6,20); zipU32(cv,16,crc); zipU32(cv,20,data.length); zipU32(cv,24,data.length); zipU16(cv,28,name.length); zipU32(cv,42,offset); cd.set(name,46); central.push(cd); offset+=head.length+data.length; }
-  const centralSize=central.reduce((n,x)=>n+x.length,0), end=new Uint8Array(22), ev=new DataView(end.buffer); zipU32(ev,0,0x06054b50); zipU16(ev,8,files.length); zipU16(ev,10,files.length); zipU32(ev,12,centralSize); zipU32(ev,16,offset); return new Blob([...parts,...central,end],{type:'application/zip'});
-}
+function makeStoredZip(files){ return globalThis.SMC_ARCHIVE.makeStoredZip(files); }
 async function exportAllDecksZip(){
   const library=await Store.getJSON(STORAGE_KEYS.deckLibrary, []), files=[], manifestFiles=[];
   for(const entry of Array.isArray(library)?library:[]) (entry.sources||[]).forEach((source,index)=>{
