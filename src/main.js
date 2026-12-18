@@ -1,15 +1,20 @@
-/** ESM bootstrap for incremental migration from the legacy monolith. */
+/** ESM entrypoint; legacy views remain mounted until their modules are migrated. */
 export const APP_VERSION = '0.1.0';
 
-export function startLegacyApp(doc = globalThis.document) {
-  if (!doc?.head) return false;
-  if (doc.querySelector('script[data-smc-legacy]')) return true;
-  const script = doc.createElement('script');
-  script.dataset.smcLegacy = 'true';
-  script.src = new URL('../app.js?v=20261218.1', import.meta.url).href;
-  script.defer = true;
-  doc.head.append(script);
+export async function startApp(win = globalThis.window, doc = globalThis.document) {
+  if (!win || !doc) return false;
+  const srs = await import('./domain/srs/schedule.js');
+  win.SMC_SRS = srs;
+  if (!doc.querySelector('script[data-smc-legacy]')) {
+    const script = doc.createElement('script');
+    script.dataset.smcLegacy = 'true';
+    script.src = './app.js?v=20261218.3';
+    script.defer = true;
+    doc.body.append(script);
+    script.addEventListener('load', () => doc.documentElement.classList.remove('app-booting'), { once: true });
+    script.addEventListener('error', () => doc.documentElement.classList.remove('app-booting'), { once: true });
+  }
   return true;
 }
 
-if (typeof document !== 'undefined') startLegacyApp(document);
+if (typeof window !== 'undefined' && typeof document !== 'undefined') await startApp(window, document);

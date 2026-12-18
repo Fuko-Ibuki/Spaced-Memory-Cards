@@ -1,8 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP_VERSION, startLegacyApp } from '../../src/main.js';
+import { APP_VERSION, startApp } from '../../src/main.js';
 
-test('ESM bootstrap exports a version and is importable in Node', () => {
+test('ESM bootstrap exports version and safely injects the legacy runtime once', async () => {
   assert.equal(APP_VERSION, '0.1.0');
-  assert.equal(startLegacyApp(undefined), false);
+  assert.equal(await startApp(undefined, undefined), false);
+  const listeners = {};
+  const scripts = [];
+  const doc = {
+    querySelector: () => scripts.length ? scripts[0] : null,
+    createElement: () => ({ dataset: {}, addEventListener: (name, callback) => { listeners[name] = callback; } }),
+    body: { append: (script) => scripts.push(script) },
+    documentElement: { classList: { removed: false, remove(name) { this.removed = name; } } }
+  };
+  const win = {};
+  assert.equal(await startApp(win, doc), true);
+  assert.equal(scripts.length, 1);
+  assert.equal(win.SMC_SRS.SRS_INTERVAL_DAYS.length, 8);
+  listeners.load();
+  assert.equal(doc.documentElement.classList.removed, 'app-booting');
+  assert.equal(await startApp(win, doc), true);
+  assert.equal(scripts.length, 1);
 });

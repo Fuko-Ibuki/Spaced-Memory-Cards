@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test tests/unit/*.test.mjs tests/fixtures/*.test.mjs",
     "check": "node --check src/main.js && node --check app.js && node Claude_前端重构与设计规范/check-design.mjs",
-    "test:reference": "node --test Claude_前端重构与设计规范/qbank/qbank.test.mjs"
+    "test:reference": "node --test Claude_前端重构与设计规范/qbank/qbank.test.mjs",
+    "inventory": "node tools/migrate-constants.mjs"
   }
 }

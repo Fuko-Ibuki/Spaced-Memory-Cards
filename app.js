@@ -12,9 +12,9 @@ const QuestionTypes = {
   essay:          { label:'综合分析题', short:'综合分析', objective:false, defaultPoints:10, icon:'📑' }
 };
 const TYPE_ORDER = ['fillInTheBlank','singleChoice','reading','multipleChoice','trueFalse','shortAnswer','essay'];
-const SRS_INTERVAL_DAYS = [0,1,2,4,7,14,30,60]; // index = 记忆等级(level)
-const RATING_TO_PCT = { again:0, hard:50, good:80, easy:100 };
-const SELF_GRADE_FRACTION = { again:0, hard:1/3, good:2/3, easy:1 };
+const SRS_INTERVAL_DAYS = globalThis.SMC_SRS?.SRS_INTERVAL_DAYS || [0,1,2,4,7,14,30,60]; // index = 记忆等级(level)
+const RATING_TO_PCT = globalThis.SMC_SRS?.RATING_TO_PERCENT || { again:0, hard:50, good:80, easy:100 };
+const SELF_GRADE_FRACTION = globalThis.SMC_SRS?.SELF_GRADE_FRACTION || { again:0, hard:1/3, good:2/3, easy:1 };
 const TIME_LIMIT_MAX_MINUTES = 240;
 const LEARNING_MODE_KEYS = ['flashcard','learn','test'];
 const STORAGE_KEYS = { settings:'settings', progress:'progress', lastDeck:'lastDeck', deckRegistry:'deckRegistry', deckLibrary:'deckLibrary', activeSession:'activeSession', notesPackage:'notesPackage', notesBookmarks:'notesBookmarks', notesHighlights:'notesHighlights', notesImageZoom:'notesImageZoom', notesScrollY:'notesScrollY', notesReadingState:'notesReadingState', notesTocCollapsed:'notesTocCollapsed', notesTocFavoritesOnly:'notesTocFavoritesOnly', currentView:'currentView', recordDetailId:'recordDetailId' };
