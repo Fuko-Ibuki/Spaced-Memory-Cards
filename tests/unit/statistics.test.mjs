@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType } from '../../src/domain/progress/statistics.js';
+import { aggregateByType, deriveProgressTotals } from '../../src/domain/progress/statistics.js';
 import { recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
@@ -18,6 +18,16 @@ test('statistics aggregate scores by configured type and omit types without poss
 
 test('statistics tolerate missing or malformed per-type values', () => {
   assert.deepEqual(aggregateByType([{byType:{singleChoice:{score:'2',maxScore:0}}},{}],['singleChoice']),[]);
+});
+
+test('derived progress totals summarize session and question status history', () => {
+  const result = deriveProgressTotals([
+    {deckId:'d1',totalQuestions:2,score:1,maxScore:4,durationMs:50,startedAt:10,details:[{uid:'q1',status:'ok'},{uid:'q2',status:'no'}]},
+    {deckId:'d1',totalQuestions:1,score:2,maxScore:2,durationMs:25,endedAt:20,details:[{uid:'q1',status:'mid'}]},
+  ]);
+  assert.deepEqual(result.totals,{totalSessions:2,totalQuestionsAnswered:3,totalScorePoints:3,totalMaxPoints:6,totalTimeMs:75});
+  assert.deepEqual(result.questionStats.d1.q1,{attempts:2,correct:1,wrong:0,mid:1,lastStatus:'mid',lastAt:20});
+  assert.deepEqual(result.questionStats.d1.q2,{attempts:1,correct:0,wrong:1,mid:0,lastStatus:'no',lastAt:10});
 });
 
 test('streak rebuild sorts unique dates and resets only when the last day is stale', () => {

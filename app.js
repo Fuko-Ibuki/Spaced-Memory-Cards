@@ -4089,28 +4089,11 @@ function recomputeStreakFromSessions(sessions){
 }
 function rebuildProgressDerivedState(){
   const sessions = App.progress.sessions || [];
-  const totals = { totalSessions:0, totalQuestionsAnswered:0, totalScorePoints:0, totalMaxPoints:0, totalTimeMs:0 };
-  const questionStats = {};
-  sessions.forEach(s=>{
-    totals.totalSessions++;
-    totals.totalQuestionsAnswered += s.totalQuestions||0;
-    totals.totalScorePoints += s.score||0;
-    totals.totalMaxPoints += s.maxScore||0;
-    totals.totalTimeMs += s.durationMs||0;
-    const deckStats = questionStats[s.deckId] || (questionStats[s.deckId] = {});
-    (s.details||[]).forEach(d=>{
-      const cur = deckStats[d.uid] || (deckStats[d.uid] = {attempts:0, correct:0, wrong:0, mid:0});
-      cur.attempts++;
-      if (d.status==='ok') cur.correct++;
-      else if (d.status==='mid' || d.status==='good') cur.mid++;
-      else cur.wrong++;
-      cur.lastStatus = d.status;
-      cur.lastAt = Math.max(cur.lastAt||0, s.endedAt||s.startedAt||0);
-    });
-  });
-  App.progress.totals = totals;
+  const derived = globalThis.SMC_PROGRESS?.deriveProgressTotals?.(sessions);
+  if (!derived) return;
+  App.progress.totals = derived.totals;
   App.progress.streak = recomputeStreakFromSessions(sessions);
-  App.progress.questionStats = questionStats;
+  App.progress.questionStats = derived.questionStats;
 }
 function normalizeNotebookMap(book){
   const out = {};
