@@ -102,6 +102,62 @@ export function bindNotesBackToTop(container, { window = globalThis.window, Abor
   return controller;
 }
 
+/** Bind directory controls while delegating state writes and navigation to the host. */
+export function bindNotesTocControls(container, { App, Store, collapsedKey, favoritesKey, onSearch = () => {}, render = () => {}, window = globalThis.window } = {}) {
+  const layout = container.querySelector('.notes-layout');
+  const toc = container.querySelector('.notes-toc');
+  const action = container.querySelector('.notes-toc-action');
+  if (!layout || !toc || !action) return null;
+  const favorite = container.querySelector('.notes-toc-favorites-filter');
+  const search = container.querySelector('.notes-toc-search');
+  if (search) search.onclick = onSearch;
+  if (favorite) favorite.onclick = () => {
+    App.notesTocFavoritesOnly = !App.notesTocFavoritesOnly;
+    Store.setJSON(favoritesKey, App.notesTocFavoritesOnly);
+    render();
+  };
+  action.onclick = () => {
+    const opening = toc.classList.contains('collapsed');
+    App.notesTocCollapsed = !opening;
+    Store.setJSON(collapsedKey, !opening);
+    layout.classList.toggle('toc-collapsed', !opening);
+    toc.classList.toggle('collapsed', !opening);
+    container.querySelector('.notes-shell')?.classList.toggle('notes-toc-expanded', opening);
+    action.setAttribute('aria-expanded', String(opening));
+    action.setAttribute('aria-label', opening ? '收起目录' : '展开目录');
+    action.title = opening ? '收起目录' : '展开目录';
+    if (favorite) favorite.hidden = !opening;
+  };
+  const collapseMobile = () => {
+    if (!window.matchMedia?.('(max-width:760px)').matches || toc.classList.contains('collapsed')) return;
+    App.notesTocReturnY = Math.max(0, window.scrollY);
+    App.notesTocCollapsed = true;
+    Store.setJSON(collapsedKey, true);
+    layout.classList.add('toc-collapsed');
+    toc.classList.add('collapsed');
+    container.querySelector('.notes-shell')?.classList.remove('notes-toc-expanded');
+    action.setAttribute('aria-expanded', 'false');
+    action.setAttribute('aria-label', '展开目录');
+    action.title = '展开目录';
+  };
+  toc.addEventListener('touchmove', (event) => event.stopPropagation(), { passive:true });
+  layout.addEventListener('click', (event) => { if (!toc.contains(event.target)) collapseMobile(); });
+  let touchStart = null;
+  layout.addEventListener('touchstart', (event) => {
+    if (event.target.closest?.('.notes-document')) {
+      const point = event.touches[0];
+      touchStart = { x:point.clientX, y:point.clientY };
+    } else touchStart = null;
+  }, { passive:true, capture:true });
+  layout.addEventListener('touchend', (event) => {
+    if (!touchStart) return;
+    const point = event.changedTouches[0];
+    if (Math.hypot(point.clientX - touchStart.x, point.clientY - touchStart.y) > 12) collapseMobile();
+    touchStart = null;
+  }, { passive:true, capture:true });
+  return { collapseMobile };
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

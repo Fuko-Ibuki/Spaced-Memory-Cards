@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -198,4 +198,31 @@ test('notes back-to-top control updates visibility, scrolls smoothly and can be 
   assert.deepEqual(scrolls,[{top:0,behavior:'smooth'}]);
   controller.abort();
   assert.equal(controller.aborted,true);
+});
+
+test('notes TOC controls persist expansion and favorite state and collapse after mobile navigation', () => {
+  const handlers={}; const calls=[]; const classes={layout:new Set(),toc:new Set(['collapsed']),shell:new Set()};
+  const makeClassList=(key)=>({contains:(name)=>classes[key].has(name),toggle:(name,on)=>{on?classes[key].add(name):classes[key].delete(name);},add:(name)=>classes[key].add(name),remove:(name)=>classes[key].delete(name)});
+  const favorite={hidden:false,onclick:null};
+  const action={classList:{},setAttribute:(name,value)=>{action[name]=value;},onclick:null};
+  const toc={classList:makeClassList('toc'),contains:()=>false,addEventListener:(name,handler)=>{handlers[`toc:${name}`]=handler;}};
+  const layout={classList:makeClassList('layout'),addEventListener:(name,handler)=>{handlers[`layout:${name}`]=handler;}};
+  const shell={classList:makeClassList('shell')};
+  const search={};
+  const container={querySelector:(selector)=>({'.notes-layout':layout,'.notes-toc':toc,'.notes-toc-action':action,'.notes-toc-favorites-filter':favorite,'.notes-toc-search':search,'.notes-shell':shell}[selector])};
+  const app={notesTocCollapsed:true,notesTocFavoritesOnly:false};
+  const window={scrollY:240,matchMedia:()=>({matches:true})};
+  bindNotesTocControls(container,{App:app,Store:{setJSON:(key,value)=>calls.push([key,value])},collapsedKey:'collapsed',favoritesKey:'favorites',window,onSearch:()=>calls.push(['search']),render:()=>calls.push(['render'])});
+  action.onclick();
+  assert.equal(app.notesTocCollapsed,false);
+  assert.equal(classes.toc.has('collapsed'),false);
+  favorite.onclick();
+  assert.equal(app.notesTocFavoritesOnly,true);
+  assert.deepEqual(calls,[['collapsed',false],['favorites',true],['render']]);
+  handlers['layout:touchstart']({target:{closest:()=>true},touches:[{clientX:80,clientY:100}]});
+  handlers['layout:touchend']({changedTouches:[{clientX:80,clientY:120}]});
+  assert.equal(app.notesTocCollapsed,true);
+  assert.equal(app.notesTocReturnY,240);
+  assert.equal(classes.toc.has('collapsed'),true);
+  assert.deepEqual(calls.at(-1),['collapsed',true]);
 });
