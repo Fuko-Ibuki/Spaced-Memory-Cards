@@ -1256,6 +1256,7 @@ async function clearActiveSessionDraft(){
    §6. 间隔重复(SRS) & 连续学习天数(Streak) 逻辑
    ============================================================ */
 function applySrsRating(cardState, rating, now){
+  if (globalThis.SMC_SRS?.applySrsRating) return globalThis.SMC_SRS.applySrsRating(cardState, rating, now);
   now = now || Date.now();
   let { level=0, reviewCount=0 } = cardState || {};
   let requeue = false;

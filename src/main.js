@@ -8,7 +8,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   if (!doc.querySelector('script[data-smc-legacy]')) {
     const script = doc.createElement('script');
     script.dataset.smcLegacy = 'true';
-    script.src = './app.js?v=20261218.3';
+    script.src = new URL('../app.js?v=20261218.3', import.meta.url).href;
     script.defer = true;
     doc.body.append(script);
     script.addEventListener('load', () => doc.documentElement.classList.remove('app-booting'), { once: true });
