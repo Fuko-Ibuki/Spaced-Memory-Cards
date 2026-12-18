@@ -115,7 +115,18 @@ const Utils = {
    则改用浏览器 localStorage；两者都失败时退化为内存存储
    （仅保证当前这次打开不报错，但刷新后会丢失）。
    ============================================================ */
-const Store = {
+const legacyStore = globalThis.SMC_STORAGE?.createStorage ? globalThis.SMC_STORAGE.createStorage({ window, localStorage, onQuota:()=>toast('存储空间已满，请导出数据后清理历史记录或清空旧数据', {icon:'⚠️'}) }) : null;
+const Store = legacyStore ? {
+  memory:{}, backendName:null,
+  hasCloud(){ return legacyStore.backend()==='cloud'; },
+  isQuotaError(e){ return !!e && (e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014); },
+  backend(){ return legacyStore.backend(); },
+  get(key,fallback=null){ return legacyStore.get(key,fallback); },
+  set(key,value){ return legacyStore.set(key,value); },
+  getJSON(key,fallback){ return legacyStore.getJSON(key,fallback); },
+  setJSON(key,value){ return legacyStore.setJSON(key,value); },
+  remove(key){ return legacyStore.remove(key); }
+} : {
   memory:{},
   backendName:null,
   lastQuotaToastAt:0,
