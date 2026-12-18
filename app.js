@@ -3861,34 +3861,11 @@ function currentNotesReadingDate(pack){
   return noteCalendarKey(source?.noteDate||source?.sourceTimestamp||pack?.importedAt);
 }
 function notesCalendarModal(container,days,monthKey,readingKey=''){
-  const months=[...new Set([...days.keys()].map(key=>key.slice(0,7)))].sort(); if(!months.length) return;
-  const current=months.includes(monthKey)?monthKey:months[months.length-1], index=months.indexOf(current);
-  const [year,month]=current.split('-').map(Number), first=new Date(year,month-1,1), last=new Date(year,month,0), today=noteCalendarKey(Date.now());
-  const cells=[]; for(let i=0;i<first.getDay();i++) cells.push('<span class="notes-calendar-day blank" aria-hidden="true"></span>');
-  for(let day=1;day<=last.getDate();day++){
-    const key=`${current}-${String(day).padStart(2,'0')}`, ids=days.get(key), enabled=!!ids?.length, classes=['notes-calendar-day']; if(enabled) classes.push('has-notes'); if(key===readingKey) classes.push('is-reading');
-    cells.push(enabled?`<button type="button" class="${classes.join(' ')}" data-notes-calendar-target="notes-section-${Utils.escapeHtml(ids[0])}" aria-label="${key}，${ids.length} 个章节">${day}</button>`:`<span class="${classes.join(' ')}" aria-disabled="true">${day}</span>`);
-  }
-  const previous=months.length>1?`<button type="button" class="notes-calendar-nav" data-notes-calendar-month="${months[index-1]||''}" ${index===0?'disabled':''} aria-label="上一个有笔记的月份">􀆉</button>`:'';
-  const next=months.length>1?`<button type="button" class="notes-calendar-nav" data-notes-calendar-month="${months[index+1]||''}" ${index===months.length-1?'disabled':''} aria-label="下一个有笔记的月份">􀆊</button>`:'';
-  const todayTarget=days.get(today)?.[0] || '';
-  const overlay=document.createElement('div'); overlay.className='notes-calendar-overlay'; overlay.innerHTML=`<section class="notes-calendar-modal" role="dialog" aria-modal="true" aria-label="笔记日历"><header><div class="notes-calendar-title"><span>${year}年 ${month}月</span><span class="notes-calendar-prev">${previous}</span><button type="button" class="notes-calendar-today" data-notes-calendar-today="${Utils.escapeHtml(todayTarget)}">今天</button><span class="notes-calendar-next">${next}</span></div><button type="button" class="notes-calendar-close" aria-label="关闭日历">􀆄</button></header><div class="notes-calendar-week">${['日','一','二','三','四','五','六'].map(day=>`<span>${day}</span>`).join('')}</div><div class="notes-calendar-grid">${cells.join('')}</div></section>`;
-  const close=()=>overlay.remove();
-  overlay.addEventListener('click',event=>{ if(event.target===overlay) close(); });
-  overlay.querySelector('.notes-calendar-close').onclick=close;
-  overlay.querySelectorAll('[data-notes-calendar-month]').forEach(btn=>btn.onclick=()=>{ if(btn.disabled) return; overlay.remove(); notesCalendarModal(container,days,btn.dataset.notesCalendarMonth,readingKey); });
-  overlay.querySelector('[data-notes-calendar-today]').onclick=()=>{
-    const targetId=overlay.querySelector('[data-notes-calendar-today]').dataset.notesCalendarToday;
-    if(!targetId) return;
-    App.notesCalendarMonth=today.slice(0,7);
-    App.notesCalendarFocusKey=today;
-    overlay.remove();
-    notesCalendarModal(container,days,today.slice(0,7),today);
-    const target=document.getElementById(`notes-section-${targetId}`) || document.getElementById(targetId);
-    if(target){ window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-90),behavior:'auto'}); }
-  };
-  overlay.querySelectorAll('[data-notes-calendar-target]').forEach(btn=>btn.onclick=()=>{ const target=document.getElementById(btn.dataset.notesCalendarTarget); close(); if(target) window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-90),behavior:'auto'}); });
-  document.body.appendChild(overlay);
+  return globalThis.SMC_NOTES?.showNotesCalendar?.({
+    days,monthKey,readingKey,dateKey:noteCalendarKey,escapeHtml:Utils.escapeHtml,document,window,
+    setFocus:(month,day)=>{App.notesCalendarMonth=month;App.notesCalendarFocusKey=day;},
+    onNavigate:clearPendingNotesTocBookmarks
+  }) || null;
 }
 
 function renderNotesViewLegacy(container){

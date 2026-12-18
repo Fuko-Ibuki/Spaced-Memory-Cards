@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, showNotesCalendar } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -260,4 +260,32 @@ test('notes calendar groups sections by injected date keys and binds its launche
   assert.equal(calls[0][1],'2026-03');
   assert.equal(calls[0][2],'2026-03-04');
   assert.equal(calls[1][2],'2026-03');
+});
+
+test('notes calendar dialog renders month grid, navigates sections and advances months', () => {
+  const overlays=[]; const target={getBoundingClientRect:()=>({top:200})}; const document={body:{appendChild:(overlay)=>overlays.push(overlay)},createElement:()=>fakeOverlay(),getElementById:()=>target};
+  function fakeOverlay(){
+    const nodes={};
+    const overlay={className:'',innerHTML:'',removed:false,handlers:{},addEventListener:(name,handler)=>{overlay.handlers[name]=handler;},remove:()=>{overlay.removed=true;},
+    querySelector:(selector)=>nodes[selector],querySelectorAll:(selector)=>selector==='[data-notes-calendar-month]'?[nodes.month]:selector==='[data-notes-calendar-target]'?[nodes.target]:[],};
+    nodes['.notes-calendar-close']={onclick:null};
+    nodes['[data-notes-calendar-today]']={dataset:{notesCalendarToday:'section-today'},onclick:null};
+    nodes.month={dataset:{notesCalendarMonth:'2026-01'},disabled:false,onclick:null};
+    nodes.target={dataset:{notesCalendarTarget:'notes-section-s1'},onclick:null};
+    return overlay;
+  }
+  const scrolled=[]; const focus=[]; const navigation=[];
+  const window={scrollY:40,scrollTo:(value)=>scrolled.push(value)};
+  const days=new Map([['2026-01-03',['s1']],['2026-02-04',['s2']],['2026-12-18',['today']]]);
+  const dateKey=()=> '2026-12-18';
+  const result=showNotesCalendar({days,monthKey:'2026-01',readingKey:'2026-01-03',dateKey,document,window,setFocus:(...args)=>focus.push(args),onNavigate:()=>navigation.push(true)});
+  assert.match(result.innerHTML,/2026年 1月/);
+  assert.match(result.innerHTML,/2026-01-03，1 个章节/);
+  assert.equal(overlays.length,1);
+  result.querySelectorAll('[data-notes-calendar-month]')[0].onclick();
+  assert.equal(result.removed,true);
+  assert.equal(overlays.length,2);
+  overlays[1].querySelectorAll('[data-notes-calendar-target]')[0].onclick();
+  assert.deepEqual(scrolled,[{top:150,behavior:'auto'}]);
+  assert.deepEqual(navigation,[true]);
 });

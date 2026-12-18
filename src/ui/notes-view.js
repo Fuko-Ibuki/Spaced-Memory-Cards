@@ -216,6 +216,60 @@ export function bindNotesCalendarButton(container, { getDays, getReadingDate, ge
   return true;
 }
 
+/** Render and bind the notes calendar dialog from a day-to-section map. */
+export function showNotesCalendar({ days, monthKey, readingKey = '', dateKey, escapeHtml = String, document = globalThis.document, window = globalThis.window, setFocus = () => {}, onNavigate = () => {} } = {}) {
+  const months = [...new Set([...days.keys()].map((key) => key.slice(0, 7)))].sort();
+  if (!months.length) return null;
+  const current = months.includes(monthKey) ? monthKey : months[months.length - 1];
+  const index = months.indexOf(current);
+  const [year, month] = current.split('-').map(Number);
+  const first = new Date(year, month - 1, 1);
+  const last = new Date(year, month, 0);
+  const today = dateKey(Date.now());
+  const cells = [];
+  for (let offset = 0; offset < first.getDay(); offset += 1) cells.push('<span class="notes-calendar-day blank" aria-hidden="true"></span>');
+  for (let day = 1; day <= last.getDate(); day += 1) {
+    const key = `${current}-${String(day).padStart(2, '0')}`;
+    const ids = days.get(key);
+    const classes = ['notes-calendar-day'];
+    if (ids?.length) classes.push('has-notes');
+    if (key === readingKey) classes.push('is-reading');
+    cells.push(ids?.length
+      ? `<button type="button" class="${classes.join(' ')}" data-notes-calendar-target="notes-section-${escapeHtml(ids[0])}" aria-label="${key}，${ids.length} 个章节">${day}</button>`
+      : `<span class="${classes.join(' ')}" aria-disabled="true">${day}</span>`);
+  }
+  const previous = months.length > 1 ? `<button type="button" class="notes-calendar-nav" data-notes-calendar-month="${months[index - 1] || ''}" ${index === 0 ? 'disabled' : ''} aria-label="上一个有笔记的月份">􀆉</button>` : '';
+  const next = months.length > 1 ? `<button type="button" class="notes-calendar-nav" data-notes-calendar-month="${months[index + 1] || ''}" ${index === months.length - 1 ? 'disabled' : ''} aria-label="下一个有笔记的月份">􀆊</button>` : '';
+  const todayTarget = days.get(today)?.[0] || '';
+  const overlay = document.createElement('div');
+  overlay.className = 'notes-calendar-overlay';
+  overlay.innerHTML = `<section class="notes-calendar-modal" role="dialog" aria-modal="true" aria-label="笔记日历"><header><div class="notes-calendar-title"><span>${year}年 ${month}月</span><span class="notes-calendar-prev">${previous}</span><button type="button" class="notes-calendar-today" data-notes-calendar-today="${escapeHtml(todayTarget)}">今天</button><span class="notes-calendar-next">${next}</span></div><button type="button" class="notes-calendar-close" aria-label="关闭日历">􀆄</button></header><div class="notes-calendar-week">${['日','一','二','三','四','五','六'].map((day) => `<span>${day}</span>`).join('')}</div><div class="notes-calendar-grid">${cells.join('')}</div></section>`;
+  const close = () => overlay.remove();
+  overlay.addEventListener('click', (event) => { if (event.target === overlay) close(); });
+  overlay.querySelector('.notes-calendar-close').onclick = close;
+  overlay.querySelectorAll('[data-notes-calendar-month]').forEach((button) => { button.onclick = () => {
+    if (button.disabled) return;
+    close();
+    showNotesCalendar({ days, monthKey:button.dataset.notesCalendarMonth, readingKey, dateKey, escapeHtml, document, window, setFocus, onNavigate });
+  }; });
+  overlay.querySelector('[data-notes-calendar-today]').onclick = () => {
+    if (!todayTarget) return;
+    setFocus(today.slice(0, 7), today);
+    close();
+    const target = document.getElementById(`notes-section-${todayTarget}`) || document.getElementById(todayTarget);
+    if (target) window.scrollTo({ top:Math.max(0, target.getBoundingClientRect().top + window.scrollY - 90), behavior:'auto' });
+    onNavigate();
+  };
+  overlay.querySelectorAll('[data-notes-calendar-target]').forEach((button) => { button.onclick = () => {
+    const target = document.getElementById(button.dataset.notesCalendarTarget);
+    close();
+    if (target) window.scrollTo({ top:Math.max(0, target.getBoundingClientRect().top + window.scrollY - 90), behavior:'auto' });
+    onNavigate();
+  }; });
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];
