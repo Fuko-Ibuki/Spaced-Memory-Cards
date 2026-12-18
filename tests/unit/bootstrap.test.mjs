@@ -23,6 +23,7 @@ test('ESM bootstrap exports version and safely injects the legacy runtime once',
   assert.equal(typeof win.SMC_PROGRESS.deriveProgressTotals, 'function');
   assert.equal(typeof win.SMC_PROGRESS.deriveWrongBookFromSessions, 'function');
   assert.equal(typeof win.SMC_PROGRESS.normalizeNotebookMap, 'function');
+  assert.equal(typeof win.SMC_PROGRESS.sanitizeProgressForExport, 'function');
   assert.equal(typeof win.SMC_PROGRESS.recomputeStreakFromSessions, 'function');
   assert.equal(typeof win.SMC_NOTES.buildNotesVisibleSections, 'function');
   assert.equal(typeof win.SMC_NOTES.renderNotesToc, 'function');

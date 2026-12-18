@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, normalizeNotebookMap } from '../../src/domain/progress/statistics.js';
+import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
 import { recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
@@ -44,4 +44,20 @@ test('notebook normalization deduplicates IDs and wrong-book derivation honors r
     {deckId:'d',startedAt:2,sourceScope:'wrong',details:[{uid:'q1',status:'ok'}]},
   ];
   assert.deepEqual(deriveWrongBookFromSessions(sessions,{}),{d:['q2']});
+});
+
+test('progress export removes deleted sessions and rebuilds derived collections', () => {
+  const input = {deletedSessionIds:['gone'],sessions:[
+    {id:'gone',deckId:'d',totalQuestions:99,details:[{uid:'q0',status:'ok'}]},
+    {id:'live',deckId:'d',totalQuestions:1,score:1,maxScore:2,durationMs:7,startedAt:10,details:[{uid:'q1',status:'no'}]},
+  ],reviewBook:{d:['q1','q1']},wrongBook:{}};
+  const result = sanitizeProgressForExport(input,{
+    deepClone:(value)=>structuredClone(value),recomputeStreak:(sessions)=>({current:sessions.length,longest:sessions.length,lastDate:null}),
+    normalizeNotebookMap,deriveWrongBook:deriveWrongBookFromSessions,
+  });
+  assert.deepEqual(result.sessions.map((session)=>session.id),['live']);
+  assert.deepEqual(result.totals,{totalSessions:1,totalQuestionsAnswered:1,totalScorePoints:1,totalMaxPoints:2,totalTimeMs:7});
+  assert.deepEqual(result.reviewBook,{d:['q1']});
+  assert.deepEqual(result.wrongBook,{d:['q1']});
+  assert.equal(input.sessions.length,2);
 });

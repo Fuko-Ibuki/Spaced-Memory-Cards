@@ -67,3 +67,20 @@ export function deriveWrongBookFromSessions(sessions, baseBook = {}, normalizeUi
   }
   return output;
 }
+
+/** Produce a clean portable progress snapshot derived from its surviving sessions. */
+export function sanitizeProgressForExport(progress, { deepClone, recomputeStreak, normalizeNotebookMap:normalizeBook, deriveWrongBook } = {}) {
+  if (typeof deepClone !== 'function' || typeof recomputeStreak !== 'function' || typeof normalizeBook !== 'function' || typeof deriveWrongBook !== 'function') {
+    throw new TypeError('Progress export dependencies are required');
+  }
+  const output = deepClone(progress || {});
+  const deletedIds = new Set(output.deletedSessionIds || []);
+  output.sessions = (output.sessions || []).filter((session) => session?.id && !deletedIds.has(session.id));
+  const derived = deriveProgressTotals(output.sessions);
+  output.totals = derived.totals;
+  output.streak = recomputeStreak(output.sessions);
+  output.questionStats = derived.questionStats;
+  output.reviewBook = normalizeBook(output.reviewBook);
+  output.wrongBook = deriveWrongBook(output.sessions, output.wrongBook);
+  return output;
+}

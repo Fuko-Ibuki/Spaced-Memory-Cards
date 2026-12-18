@@ -4019,34 +4019,10 @@ function renderStatsView(container){
 }
 
 function sanitizeProgressForExport(progress){
-  const out = Utils.deepClone(progress || defaultProgress());
-  const deleted = new Set(out.deletedSessionIds || []);
-  out.sessions = (out.sessions || []).filter(s=>s && s.id && !deleted.has(s.id));
-  const totals = { totalSessions:0, totalQuestionsAnswered:0, totalScorePoints:0, totalMaxPoints:0, totalTimeMs:0 };
-  const questionStats = {};
-  out.sessions.forEach(s=>{
-    totals.totalSessions++;
-    totals.totalQuestionsAnswered += s.totalQuestions||0;
-    totals.totalScorePoints += s.score||0;
-    totals.totalMaxPoints += s.maxScore||0;
-    totals.totalTimeMs += s.durationMs||0;
-    const deckStats = questionStats[s.deckId] || (questionStats[s.deckId] = {});
-    (s.details||[]).forEach(d=>{
-      const cur = deckStats[d.uid] || (deckStats[d.uid] = {attempts:0, correct:0, wrong:0, mid:0});
-      cur.attempts++;
-      if (d.status==='ok') cur.correct++;
-      else if (d.status==='mid' || d.status==='good') cur.mid++;
-      else cur.wrong++;
-      cur.lastStatus = d.status;
-      cur.lastAt = Math.max(cur.lastAt||0, s.endedAt||s.startedAt||0);
-    });
+  return globalThis.SMC_PROGRESS.sanitizeProgressForExport(progress,{
+    deepClone:(value)=>Utils.deepClone(value || defaultProgress()),recomputeStreak:recomputeStreakFromSessions,
+    normalizeNotebookMap,deriveWrongBook:deriveWrongBookFromSessions
   });
-  out.totals = totals;
-  out.streak = recomputeStreakFromSessions(out.sessions);
-  out.questionStats = questionStats;
-  out.reviewBook = normalizeNotebookMap(out.reviewBook);
-  out.wrongBook = deriveWrongBookFromSessions(out.sessions, out.wrongBook);
-  return out;
 }
 function makeStoredZip(files){ return globalThis.SMC_ARCHIVE.makeStoredZip(files); }
 async function exportAllDecksZip(){
