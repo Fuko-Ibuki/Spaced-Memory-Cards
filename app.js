@@ -397,9 +397,6 @@ function parseDeckFile(text, filename){
  * 约定：main h1 为标题，section.sec 为小节，article.kp 为知识点，
  * article .md 为正文，article .src 为来源。其它页面装饰会被丢弃。
  */
-const NOTE_ALLOWED_TAGS = new Set(['P','BR','STRONG','B','EM','I','U','S','CODE','PRE','BLOCKQUOTE','UL','OL','LI','TABLE','THEAD','TBODY','TFOOT','TR','TH','TD','H5','H6','DIV','SPAN','A','IMG','HR','SUP','SUB','MARK','DL','DT','DD']);
-const NOTE_SVG_TAGS = new Set(['SVG','G','PATH','CIRCLE','ELLIPSE','LINE','POLYLINE','POLYGON','RECT','DEFS','TITLE','DESC','USE','TEXT','TSPAN','CLIPPATH','MASK','MARKER','LINEARGRADIENT','RADIALGRADIENT','STOP']);
-const NOTE_SVG_ATTRS = new Set(['xmlns','viewbox','width','height','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-miterlimit','fill-rule','clip-rule','clip-path','d','cx','cy','r','rx','ry','x','y','x1','x2','y1','y2','points','offset','stop-color','stop-opacity','opacity','preserveaspectratio','role','aria-label','marker-start','marker-mid','marker-end','markerwidth','markerheight','refx','refy','orient','gradientunits','gradienttransform','id','href','xlink:href','stroke-dasharray','stroke-dashoffset','stroke-opacity','transform','font-size','font-family','font-style','font-weight','text-anchor','dominant-baseline','color','vector-effect','display','visibility']);
 const NOTE_TYPE_LABELS = { rule:'规则', concept:'概念', contrast:'辨析', method:'方法', example:'例题', pitfall:'易错', memo:'记忆项', warning:'易错', vocabulary:'词汇' };
 const NOTE_TYPE_ICONS = {
   concept:'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
@@ -414,61 +411,17 @@ function noteTypeIcon(type){ return `<svg class="note-tag-icon" viewBox="0 0 24 
 function noteTagHtml(article){ const type=article.type || 'concept'; return `<span class="note-tag t-${Utils.escapeHtml(type)}">${noteTypeIcon(type)}<span>${Utils.escapeHtml(article.typeLabel || NOTE_TYPE_LABELS[type] || type)}</span></span>`; }
 function noteBookmarkIcon(){ return '<svg class="note-bookmark-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>'; }
 function safeNoteUrl(value, kind){
-  const raw = String(value||'').trim();
-  if (!raw || /^javascript:/i.test(raw) || /^vbscript:/i.test(raw) || /^data:text\/html/i.test(raw)) return '';
-  if (kind==='img' && /^data:image\//i.test(raw)) return raw;
-  if (/^(https?:|mailto:|#|\/|\.\/|\.\.\/)/i.test(raw)) return raw;
-  return '';
+  return globalThis.SMC_NOTES?.safeNoteUrl?.(value,kind,{
+    allowRemoteImages:App.settings?.allowRemoteMedia===true,
+    allowedHosts:App.settings?.remoteMediaHosts||[]
+  }) || '';
 }
 function sanitizeNoteFragment(source){
-  const doc = source && source.ownerDocument ? source.ownerDocument : new DOMParser().parseFromString('', 'text/html');
-  const out = document.createDocumentFragment();
-  const copy = (node, inSvg=false) => {
-    if (node.nodeType===Node.TEXT_NODE) return document.createTextNode(node.nodeValue || '');
-    if (node.nodeType!==Node.ELEMENT_NODE) return document.createDocumentFragment();
-    const tag = node.tagName.toUpperCase();
-    if (tag==='SVG'){
-      // Preserve and sanitize the SVG root itself. Its xmlns, viewBox and sizing
-      // attributes are required; walking only its children strips the root.
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      Array.from(node.attributes).forEach(attr=>{
-        const name=attr.name.toLowerCase();
-        if(NOTE_SVG_ATTRS.has(name) && !/^on/i.test(name)) svg.setAttribute(name==='viewbox'?'viewBox':attr.name,attr.value.slice(0,20000));
-      });
-      Array.from(node.childNodes).forEach(child=>svg.appendChild(copy(child,true)));
-      return svg;
-    }
-    if (['SCRIPT','STYLE','NOSCRIPT','IFRAME','OBJECT','EMBED','FORM','INPUT','BUTTON','TEXTAREA','SELECT','OPTION','LINK','META','BASE'].includes(tag)) return document.createDocumentFragment();
-    const svgNode = inSvg || tag==='SVG';
-    if (svgNode && !NOTE_SVG_TAGS.has(tag)) return document.createDocumentFragment();
-    const target = svgNode ? document.createElementNS('http://www.w3.org/2000/svg', tag.toLowerCase()) : (NOTE_ALLOWED_TAGS.has(tag) ? document.createElement(tag.toLowerCase()) : document.createDocumentFragment());
-    if (target.nodeType===Node.ELEMENT_NODE){
-      if (tag==='A'){
-        const href=safeNoteUrl(node.getAttribute('href'),'a');
-        if (href) target.setAttribute('href',href);
-        const title=node.getAttribute('title'); if (title) target.setAttribute('title',title.slice(0,200));
-      } else if (tag==='IMG'){
-        const src=safeNoteUrl(node.getAttribute('src'),'img');
-        if (!src) return document.createTextNode(node.getAttribute('alt') || '');
-        target.setAttribute('src',src);
-        target.setAttribute('alt',(node.getAttribute('alt')||'图片').slice(0,200));
-        target.setAttribute('loading','lazy');
-      } else if (svgNode){
-        Array.from(node.attributes).forEach(attr=>{
-          const name=attr.name.toLowerCase();
-          if (NOTE_SVG_ATTRS.has(name) && !/^on/i.test(name)) target.setAttribute(name==='viewbox'?'viewBox':attr.name, attr.value.slice(0,20000));
-        });
-      } else {
-        ['colspan','rowspan','scope','datetime','lang'].forEach(name=>{ const value=node.getAttribute(name); if (value) target.setAttribute(name,value.slice(0,100)); });
-      }
-      Array.from(node.childNodes).forEach(child=>target.appendChild(copy(child,svgNode)));
-      return target;
-    }
-    Array.from(node.childNodes).forEach(child=>target.appendChild(copy(child)));
-    return target;
-  };
-  Array.from(source && source.childNodes || []).forEach(node=>out.appendChild(copy(node)));
-  return out;
+  return globalThis.SMC_NOTES?.sanitizeNoteFragment?.(source,{
+    document,NodeClass:Node,
+    allowRemoteImages:App.settings?.allowRemoteMedia===true,
+    allowedHosts:App.settings?.remoteMediaHosts||[]
+  }) || document.createDocumentFragment();
 }
 function renderNoteMath(latex, display){
   try{
@@ -524,8 +477,12 @@ function bindNoteMathPunctuation(root){
   });
 }
 function sanitizeNoteHtml(element){
-  const fragment=sanitizeNoteFragment(element);
-  const wrapper=document.createElement('div'); wrapper.appendChild(fragment);
+  const wrapper=document.createElement('div');
+  wrapper.innerHTML=globalThis.SMC_NOTES?.sanitizeNoteHtml?.(element,{
+    document,DOMParserClass:DOMParser,NodeClass:Node,
+    allowRemoteImages:App.settings?.allowRemoteMedia===true,
+    allowedHosts:App.settings?.remoteMediaHosts||[]
+  }) || '';
   const walker=document.createTreeWalker(wrapper, NodeFilter.SHOW_TEXT);
   const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
   nodes.forEach(node=>{
@@ -665,7 +622,7 @@ function parseNotesHtmlPackage(text, filename){
     const id=String(article.getAttribute('data-id') || article.id || `note-${index+1}`).replace(/[^a-zA-Z0-9_-]/g,'-');
     const typeRaw=String(article.getAttribute('data-type') || Array.from(article.classList).find(c=>/^t-/.test(c))?.slice(2) || 'note');
     const src=article.querySelector('.src');
-    return { id, title:noteArticleTitle(article), number:article.getAttribute('data-num')||'', type:typeRaw, typeLabel:NOTE_TYPE_LABELS[typeRaw] || typeRaw || '笔记', path:article.getAttribute('data-path')||'', body:sanitizeNoteHtml(body), source:src ? src.textContent.replace(/\s+/g,' ').trim() : '', testConfig:parseNoteTestConfig(article), questionId:article.getAttribute('data-question-id') || article.getAttribute('data-uid') || article.getAttribute('data-raw-id') || '', sectionTitle, chapterTitle };
+    return { id, title:noteArticleTitle(article), number:article.getAttribute('data-num')||'', type:typeRaw, typeLabel:NOTE_TYPE_LABELS[typeRaw] || typeRaw || '笔记', path:article.getAttribute('data-path')||'', body:sanitizeNoteHtml(body), sanitizerVersion:1, source:src ? src.textContent.replace(/\s+/g,' ').trim() : '', testConfig:parseNoteTestConfig(article), questionId:article.getAttribute('data-question-id') || article.getAttribute('data-uid') || article.getAttribute('data-raw-id') || '', sectionTitle, chapterTitle };
   };
   const addSection=(node, index)=>{
     const heading=node.querySelector(':scope > h3, :scope > h2');
@@ -3954,17 +3911,39 @@ function normalizeStoredNoteSvgs(pack){
   if(!pack?.sections) return false;
   let changed=false;
   for(const section of pack.sections) for(const article of section.articles||[]){
+    if(article.sanitizerVersion===1) continue;
     const wrapper=document.createElement('div'); wrapper.innerHTML=article.body||'';
-    const svgs=[...wrapper.querySelectorAll('svg')];
-    if(!svgs.length) continue;
-    svgs.forEach(svg=>{
-      const source=document.createDocumentFragment(); source.appendChild(svg.cloneNode(true));
-      const clean=sanitizeNoteFragment(source), holder=document.createElement('div'); holder.appendChild(clean);
-      const next=holder.querySelector('svg');
-      if(next) svg.replaceWith(next); else svg.remove();
+    const formulas=[];
+    wrapper.querySelectorAll('.note-math[data-note-latex]').forEach((math,index)=>{
+      const token=`SMCNOTEFORMULA${index}END`;
+      formulas.push({token,latex:math.dataset.noteLatex||'',display:math.tagName==='DIV'});
+      math.replaceWith(document.createTextNode(token));
     });
-    const body=wrapper.innerHTML;
-    if(body!==article.body){article.body=body;changed=true;}
+    const clean=document.createElement('div');
+    clean.innerHTML=globalThis.SMC_NOTES?.sanitizeNoteHtml?.(wrapper,{
+      document,DOMParserClass:DOMParser,NodeClass:Node,
+      allowRemoteImages:App.settings?.allowRemoteMedia===true,
+      allowedHosts:App.settings?.remoteMediaHosts||[]
+    })||'';
+    if(formulas.length){
+      const walker=document.createTreeWalker(clean,NodeFilter.SHOW_TEXT), nodes=[];
+      while(walker.nextNode()) nodes.push(walker.currentNode);
+      for(const node of nodes){
+        const text=node.nodeValue||'';
+        if(!text.includes('SMCNOTEFORMULA')) continue;
+        const fragment=document.createDocumentFragment(); let offset=0;
+        for(const formula of formulas){
+          const at=text.indexOf(formula.token,offset); if(at<0) continue;
+          fragment.append(document.createTextNode(text.slice(offset,at)));
+          const math=document.createElement(formula.display?'div':'span'); math.className='note-math'; math.dataset.noteLatex=formula.latex;
+          math.innerHTML=renderNoteMath(formula.latex,formula.display); fragment.append(math); offset=at+formula.token.length;
+        }
+        if(offset) { fragment.append(document.createTextNode(text.slice(offset))); node.replaceWith(fragment); }
+      }
+    }
+    article.body=clean.innerHTML;
+    article.sanitizerVersion=1;
+    changed=true;
   }
   return changed;
 }
