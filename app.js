@@ -3675,38 +3675,8 @@ function animateScoreCounter(target){
   }
   requestAnimationFrame(step);
 }
-function buildTypeBarChart(items){
-  if (!items.length) return `<div class="chart-empty">暂无数据</div>`;
-  return `<div class="type-breakdown">` + items.map(a=>`
-    <div class="tb-row">
-      <div class="tb-label">${QuestionTypes[a.type].label}</div>
-      <div class="tb-bar-track"><div class="tb-bar-fill" style="width:${a.pct}%"></div></div>
-      <div class="tb-pct">${a.sub||(a.pct+'%')}</div>
-    </div>`).join('') + `</div>`;
-}
-function buildSparkline(values){
-  if (!values.length) return `<div class="chart-empty">还没有学习记录</div>`;
-  const mobileChart = isMobileViewport();
-  const mobileH = 168;
-  const w=600,h=mobileChart?mobileH:150,padL=58,padR=8,padY=mobileChart?24:22;
-  const cssWidthPx = Math.max(260, Math.round((Math.max(1, values.length-1) * 42) + 148));
-  const n=values.length, stepX = n>1 ? (w-padL-padR)/(n-1) : 0;
-  const points = values.map((v,i)=>[ padL+i*stepX, padY+(1-Utils.clamp(v,0,100)/100)*(h-2*padY) ]);
-  const pathD = points.map((p,i)=>(i===0?'M':'L')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
-  const areaD = pathD+` L${points[points.length-1][0].toFixed(1)},${h-padY} L${points[0][0].toFixed(1)},${h-padY} Z`;
-  const dots = points.map(p=>`<circle class="sparkline-dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="var(--accent)"/>`).join('');
-  const gridLines = [0,50,100].map(v=>{
-    const y=padY+(1-v/100)*(h-2*padY);
-    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w-padR}" y2="${y.toFixed(1)}" stroke="var(--border-soft)" stroke-width="1"/><text x="4" y="${(y+(mobileChart?7:4)).toFixed(1)}" font-size="${mobileChart?20:12}" fill="var(--text-faint)">${v}</text>`;
-  }).join('');
-  const heightStyle = mobileChart ? '' : 'height:auto;';
-  return `<div class="sparkline-scroll"><svg class="sparkline-chart" viewBox="0 0 ${w} ${h}" style="width:max(100%, ${cssWidthPx}px);min-width:100%;aspect-ratio:${w}/${h};${heightStyle}overflow:visible;display:block;">
-    ${gridLines}
-    <path d="${areaD}" fill="var(--accent-glow)" stroke="none"/>
-    <path class="sparkline-line" d="${pathD}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    ${dots}
-  </svg></div>`;
-}
+function buildTypeBarChart(items){ return globalThis.SMC_STATS.renderTypeBarChart(items,{questionTypes:QuestionTypes}); }
+function buildSparkline(values){ return globalThis.SMC_STATS.renderSparkline(values,{isMobileViewport,clamp:Utils.clamp.bind(Utils)}); }
 function aggregateByType(sessions){ return globalThis.SMC_PROGRESS?.aggregateByType?.(sessions,TYPE_ORDER) || []; }
 function findSessionRecord(id){
   return (App.progress.sessions||[]).find(s=>s.id===id) || (App.lastReport && App.lastReport.id===id ? App.lastReport : null);

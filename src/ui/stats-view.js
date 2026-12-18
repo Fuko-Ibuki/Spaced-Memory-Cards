@@ -1,3 +1,32 @@
+/** Render the score breakdown using injected question-type labels. */
+export function renderTypeBarChart(items, { questionTypes = {} } = {}) {
+  if (!items.length) return '<div class="chart-empty">暂无数据</div>';
+  return `<div class="type-breakdown">${items.map((item) => `
+    <div class="tb-row">
+      <div class="tb-label">${questionTypes[item.type]?.label || item.type}</div>
+      <div class="tb-bar-track"><div class="tb-bar-fill" style="width:${item.pct}%"></div></div>
+      <div class="tb-pct">${item.sub || `${item.pct}%`}</div>
+    </div>`).join('')}</div>`;
+}
+
+/** Render the responsive SVG accuracy trend with injected viewport and clamp rules. */
+export function renderSparkline(values, { isMobileViewport = () => false, clamp = (value, min, max) => Math.max(min, Math.min(max, value)) } = {}) {
+  if (!values.length) return '<div class="chart-empty">还没有学习记录</div>';
+  const mobileChart = isMobileViewport();
+  const mobileH = 168, w = 600, h = mobileChart ? mobileH : 150, padL = 58, padR = 8, padY = mobileChart ? 24 : 22;
+  const cssWidthPx = Math.max(260, Math.round((Math.max(1, values.length - 1) * 42) + 148));
+  const n = values.length, stepX = n > 1 ? (w - padL - padR) / (n - 1) : 0;
+  const points = values.map((value, index) => [padL + index * stepX, padY + (1 - clamp(value, 0, 100) / 100) * (h - 2 * padY)]);
+  const pathD = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point[0].toFixed(1)},${point[1].toFixed(1)}`).join(' ');
+  const areaD = `${pathD} L${points.at(-1)[0].toFixed(1)},${h - padY} L${points[0][0].toFixed(1)},${h - padY} Z`;
+  const dots = points.map((point) => `<circle class="sparkline-dot" cx="${point[0].toFixed(1)}" cy="${point[1].toFixed(1)}" r="3.5" fill="var(--accent)"/>`).join('');
+  const gridLines = [0, 50, 100].map((value) => {
+    const y = padY + (1 - value / 100) * (h - 2 * padY);
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="var(--border-soft)" stroke-width="1"/><text x="4" y="${(y + (mobileChart ? 7 : 4)).toFixed(1)}" font-size="${mobileChart ? 20 : 12}" fill="var(--text-faint)">${value}</text>`;
+  }).join('');
+  return `<div class="sparkline-scroll"><svg class="sparkline-chart" viewBox="0 0 ${w} ${h}" style="width:max(100%, ${cssWidthPx}px);min-width:100%;aspect-ratio:${w}/${h};${mobileChart ? '' : 'height:auto;'}overflow:visible;display:block;">${gridLines}<path d="${areaD}" fill="var(--accent-glow)" stroke="none"/><path class="sparkline-line" d="${pathD}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${dots}</svg></div>`;
+}
+
 /** Study statistics dashboard renderer. */
 export function renderStatsView(container, ctx = {}) {
   const { App, Utils, aggregateByType, buildTypeBarChart, buildSparkline, recordContextLabel,

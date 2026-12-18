@@ -42,6 +42,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   win.SMC_SESSION = session;
   win.SMC_CORE = { ...router, ...store, ...settings, ...progress, ...viewRuntime, ...setupModel };
   win.SMC_PROGRESS = { ...progressStatistics, ...progressStreak };
+  win.SMC_STATS = statsView;
   win.SMC_VIEWS = views;
   views.registerView('load', (container) => loadView.renderLoadView(container, win.SMC_VIEW_CONTEXT || {}));
   views.registerView('setup', (container) => setupView.renderSetupView(container, win.SMC_VIEW_CONTEXT || {}));
