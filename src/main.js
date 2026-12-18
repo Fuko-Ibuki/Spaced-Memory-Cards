@@ -4,7 +4,9 @@ export const APP_VERSION = '0.1.0';
 export async function startApp(win = globalThis.window, doc = globalThis.document) {
   if (!win || !doc) return false;
   const srs = await import('./domain/srs/schedule.js');
+  const grading = await import('./domain/grading/fill-blanks.js');
   win.SMC_SRS = srs;
+  win.SMC_GRADING = grading;
   if (!doc.querySelector('script[data-smc-legacy]')) {
     const script = doc.createElement('script');
     script.dataset.smcLegacy = 'true';

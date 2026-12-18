@@ -2369,25 +2369,17 @@ function gradeFillBlankInput(userInput, acceptedAnswers){
   return gradeFillBlankParts(userInput, acceptedAnswers).isCorrect;
 }
 function gradeFillBlankParts(userInput, acceptedAnswers, blankTotal){
+  if (globalThis.SMC_GRADING?.gradeFillBlankParts) return globalThis.SMC_GRADING.gradeFillBlankParts(userInput, acceptedAnswers, blankTotal);
   const answers = acceptedAnswers || [];
   if (Array.isArray(userInput)){
     const total = Math.max(1, blankTotal || answers.length || userInput.length);
     if (!answers.length) return { correct:0, total, pct:0, isCorrect:false };
-    const unused = answers.map((answer,i)=>({ answer, i }));
-    let correct = 0;
-    userInput.slice(0, total).forEach(value=>{
-      const userNorm = Utils.normalizeAnswerText(value);
-      if (!userNorm) return;
-      const matchIdx = unused.findIndex(item=>(Array.isArray(item.answer)?item.answer:[item.answer]).map(Utils.normalizeAnswerText).includes(userNorm));
-      if (matchIdx>=0){
-        correct++;
-        unused.splice(matchIdx, 1);
-      }
-    });
-    return { correct, total, pct:Math.round((correct / total) * 10000) / 100, isCorrect:correct===total };
+    const unused = answers.map((answer,i)=>({answer,i})); let correct=0;
+    userInput.slice(0,total).forEach(value=>{ const userNorm=Utils.normalizeAnswerText(value); if(!userNorm)return; const idx=unused.findIndex(item=>(Array.isArray(item.answer)?item.answer:[item.answer]).map(Utils.normalizeAnswerText).includes(userNorm)); if(idx>=0){correct++;unused.splice(idx,1);} });
+    return {correct,total,pct:Math.round((correct/total)*100),isCorrect:correct===total};
   }
-  const ok = gradeFillInBlank(userInput, answers);
-  return { correct:ok?1:0, total:1, pct:ok?100:0, isCorrect:ok };
+  const userNorm=Utils.normalizeAnswerText(userInput); const correct=userNorm&&answers.some(answer=>(Array.isArray(answer)?answer:[answer]).map(Utils.normalizeAnswerText).includes(userNorm))?1:0; const total=Math.max(1,blankTotal||1);
+  return {correct,total,pct:Math.round((correct/total)*100),isCorrect:correct===total};
 }
 function fillAnswerDisplay(input){
   if (Array.isArray(input)){
