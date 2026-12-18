@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
+import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
 import { bindNotesBookmarkControl, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
@@ -62,4 +62,19 @@ test('bookmark state toggles by ID and button supports click and keyboard activa
   button.onkeydown(event);
   button.onkeydown({...event,key:'Escape'});
   assert.deepEqual(events,['n2','n2']);
+});
+
+test('notes page model derives filter choices, normalized query and favorite-only directory', () => {
+  const model = buildNotesPageModel(pack, {
+    notesFilter:{ subject:'all', type:'concept', bookmarked:false, search:'  MATRIX  ', sourceName:'subject:线性代数' },
+    notesTocFavoritesOnly:true, notesTocCollapsed:true, notesBookmarks:new Set(['d']),
+  });
+  assert.equal(model.query,'matrix');
+  assert.equal(model.sourceFilter,'subject:线性代数');
+  assert.deepEqual(model.types,['concept']);
+  assert.deepEqual(model.selectedTypes,['concept']);
+  assert.deepEqual(model.filteredSections.map((section)=>section.id),['s3']);
+  assert.deepEqual(model.filteredSections[0].articles.map((article)=>article.id),['d']);
+  assert.equal(model.visibleTocGroups[0].title,'第二章');
+  assert.equal(model.tocCollapsed,true);
 });

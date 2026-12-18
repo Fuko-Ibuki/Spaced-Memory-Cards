@@ -3929,24 +3929,18 @@ function renderNotesViewLegacy(container){
     bindNotesImport(container); return;
   }
   let toc='';
-  const notesFilter=App.notesFilter||{subject:'all',type:'all',bookmarked:false,search:'',sourceName:'all'};
-  const sourceFilter=notesFilter.sourceName||'all';
-  const noteSources=[...new Map((pack.sections||[]).map(section=>{ const sourceName=section.sourceName||pack.sourceName||''; const sourceSubject=section.sourceSubject||pack.subject||''; const label=section.sourceLabel||String(sourceSubject).trim()||sourceName.replace(/\.html?$/i,''); const key=section.sourceKey||(String(sourceSubject).trim()?`subject:${String(sourceSubject).trim()}`:`file:${label}`); return [key,{key,label}]; })).values()];
-  const subjects=[...new Set((pack.sections||[]).map(section=>section.sourceSubject||pack.subject).filter(Boolean))];
-  const types=[...new Set((pack.sections||[]).flatMap(section=>(section.articles||[]).map(article=>article.type||'concept')))];
-  const selectedTypes=Array.isArray(notesFilter.type)?notesFilter.type:(notesFilter.type==='all'||!notesFilter.type?types:[notesFilter.type]);
-  const query=(notesFilter.search||'').trim().toLocaleLowerCase();
+  const pageModel=globalThis.SMC_NOTES?.buildNotesPageModel?.(pack,App) || {};
+  const {notesFilter,sourceFilter,noteSources,subjects,types,selectedTypes,query}=pageModel;
   /*
    * 暂时注释：笔记页面筛选逻辑。
    * 恢复筛选时，将下方全量 sections 替换回原来的 subject/type/bookmarked/search 条件。
    */
-  const tocFavoritesOnly=Boolean(App.notesTocFavoritesOnly);
-  const notesViewModel=globalThis.SMC_NOTES?.buildNotesVisibleSections?.(pack,{sourceFilter,favoritesOnly:tocFavoritesOnly,bookmarks:App.notesBookmarks});
-  const filteredSections=notesViewModel?.sections || (pack.sections||[]);
-  const visibleTocGroups=notesViewModel?.groups || [];
+  const tocFavoritesOnly=pageModel.favoritesOnly;
+  const filteredSections=pageModel.filteredSections || (pack.sections||[]);
+  const visibleTocGroups=pageModel.visibleTocGroups || [];
   toc=globalThis.SMC_NOTES?.renderNotesToc?.(visibleTocGroups,{escapeHtml:Utils.escapeHtml,formatTitle:noteTocTitle,bookmarkIcon:noteBookmarkIcon,bookmarks:App.notesBookmarks}) || '';
   const content=globalThis.SMC_NOTES?.renderNotesSections?.(filteredSections,{escapeHtml:Utils.escapeHtml,isArticleLinked:isNoteArticleLinked,noteTag:noteTagHtml,bookmarkIcon:noteBookmarkIcon,bookmarks:App.notesBookmarks}) || '';
-  const tocCollapsed=Boolean(App.notesTocCollapsed);
+  const tocCollapsed=pageModel.tocCollapsed;
   const documentTitle=visibleTocGroups[0]?.title || pack.title;
   const chapterArticles=filteredSections.flatMap(section=>section.articles||[]);
   const hasSectionTest=chapterArticles.some(article=>article.testConfig && isNoteArticleLinked(article));

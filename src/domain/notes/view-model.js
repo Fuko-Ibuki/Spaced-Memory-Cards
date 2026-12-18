@@ -25,3 +25,27 @@ export function toggleNoteBookmark(bookmarks, id) {
   else bookmarks.add(id);
   return bookmarks.has(id);
 }
+
+/** Collect note-page filters and derived source/type lists without DOM concerns. */
+export function buildNotesPageModel(pack, state = {}) {
+  const notesFilter = state.notesFilter || { subject:'all', type:'all', bookmarked:false, search:'', sourceName:'all' };
+  const sourceFilter = notesFilter.sourceName || 'all';
+  const noteSources = [...new Map((pack?.sections || []).map((section) => {
+    const sourceName = section.sourceName || pack.sourceName || '';
+    const sourceSubject = section.sourceSubject || pack.subject || '';
+    const label = section.sourceLabel || String(sourceSubject).trim() || sourceName.replace(/\.html?$/i, '');
+    const key = section.sourceKey || (String(sourceSubject).trim() ? `subject:${String(sourceSubject).trim()}` : `file:${label}`);
+    return [key, { key, label }];
+  })).values()];
+  const subjects = [...new Set((pack?.sections || []).map((section) => section.sourceSubject || pack.subject).filter(Boolean))];
+  const types = [...new Set((pack?.sections || []).flatMap((section) => (section.articles || []).map((article) => article.type || 'concept')))];
+  const selectedTypes = Array.isArray(notesFilter.type) ? notesFilter.type : (notesFilter.type === 'all' || !notesFilter.type ? types : [notesFilter.type]);
+  const favoritesOnly = Boolean(state.notesTocFavoritesOnly);
+  const visible = buildNotesVisibleSections(pack, { sourceFilter, favoritesOnly, bookmarks:state.notesBookmarks || new Set() });
+  return {
+    notesFilter, sourceFilter, noteSources, subjects, types, selectedTypes,
+    query:(notesFilter.search || '').trim().toLocaleLowerCase(), favoritesOnly,
+    filteredSections:visible.sections, visibleTocGroups:visible.groups,
+    tocCollapsed:Boolean(state.notesTocCollapsed),
+  };
+}
