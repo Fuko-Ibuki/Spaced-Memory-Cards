@@ -278,10 +278,10 @@ function contentPrompt(blocks){
   }).join('');
 }
 function safeMediaUrl(src, kind){
-  const value=String(src||'').trim();
-  const dataPrefix=kind==='image' ? /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i : /^data:audio\/(mpeg|mp4|ogg|wav|webm);base64,/i;
-  if (dataPrefix.test(value) || /^(https?:\/\/|\.\/|\.\.\/|\/|[^:/?#]+(?:\/[^?#]*)?(?:[?#].*)?$)/.test(value)) return value;
-  return '';
+  return globalThis.SMC_DECK.safeMediaUrl(src,kind,{
+    allowRemote:App.settings?.allowRemoteMedia===true,
+    allowedHosts:App.settings?.remoteMediaHosts||[]
+  });
 }
 function normalizeContent(value){
   if (Array.isArray(value)) return value.filter(b=>b&&typeof b==='object');
@@ -3772,6 +3772,7 @@ function bindCacheManagement(container){
 function typographySettingsHtml(){
   const size = App.settings.uiFontSize || 'default';
   const family = App.settings.uiFontFamily || 'default';
+  const remoteHosts = Array.isArray(App.settings.remoteMediaHosts) ? App.settings.remoteMediaHosts.join(', ') : '';
   const slider = (name, options, value)=>`<div class="setting-slider" data-setting-slider="${name}" role="group" aria-label="${name==='fontSize'?'全局字号':'全局字体'}">
     ${options.map(([key,label])=>`<button type="button" class="setting-slider-option ${value===key?'active':''}" data-setting="${name}" data-value="${key}" aria-pressed="${value===key?'true':'false'}">${label}</button>`).join('')}
   </div>`;
@@ -3779,6 +3780,7 @@ function typographySettingsHtml(){
     <div class="settings-panel-heading"><div><h3>全局字体</h3><p class="muted">调整整个应用的显示大小和字体风格，题目内容与设置页同步变化。</p></div><span class="settings-panel-symbol" aria-hidden="true">Aa</span></div>
     <div class="typography-setting"><div class="typography-setting-label"><b>字体大小</b><span class="muted">小 · 默认 · 大</span></div>${slider('fontSize',[['small','小'],['default','默认'],['large','大']],size)}</div>
     <div class="typography-setting"><div class="typography-setting-label"><b>字体样式</b><span class="muted">默认 · 衬线 · 无衬线</span></div>${slider('fontFamily',[['default','默认'],['serif','衬线'],['sans','无衬线']],family)}</div>
+    <div class="typography-setting remote-media-setting"><label class="typography-setting-label" for="allow-remote-media"><b>远程题库图片与音频</b><span class="muted">默认关闭；仅允许 HTTPS 且匹配下方主机名白名单的资源。</span></label><label class="notes-filter-check"><input id="allow-remote-media" type="checkbox" ${App.settings.allowRemoteMedia===true?'checked':''}><span>允许远程媒体</span></label><label class="remote-media-hosts-label" for="remote-media-hosts">允许的主机名（逗号分隔）</label><input id="remote-media-hosts" type="text" autocomplete="off" spellcheck="false" value="${Utils.escapeHtml(remoteHosts)}" placeholder="images.example.com, cdn.example.com"></div>
   </div>`;
 }
 function bindTypographySettings(container){
@@ -3789,6 +3791,16 @@ function bindTypographySettings(container){
     await saveSettings();
     renderSettingsView(container);
   }));
+  const remoteToggle=container.querySelector('#allow-remote-media'), hostsInput=container.querySelector('#remote-media-hosts');
+  const saveRemoteMedia=async()=>{
+    App.settings.allowRemoteMedia=Boolean(remoteToggle?.checked);
+    App.settings.remoteMediaHosts=String(hostsInput?.value||'').split(',').map((host)=>host.trim().toLowerCase()).filter(Boolean);
+    App.settings=normalizeSettings(App.settings);
+    await saveSettings();
+    renderSettingsView(container);
+  };
+  remoteToggle?.addEventListener('change',saveRemoteMedia);
+  hostsInput?.addEventListener('change',saveRemoteMedia);
 }
 function noteCalendarKey(value){
   return globalThis.SMC_NOTES?.getNotesCalendarDateKey?.(value) || '';

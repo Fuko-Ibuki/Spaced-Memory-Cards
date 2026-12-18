@@ -17,3 +17,10 @@ test('settings normalization repairs unknown modes, types, font, and clamps time
   assert.equal(settings.includeTypes.singleChoice, false);
   assert.equal(cloneModeSettings({ timeLimitMinutes: 0 }).timeLimitMinutes, 15);
 });
+
+test('remote media is disabled by default and persisted host entries are normalized', () => {
+  assert.equal(defaultSettings().allowRemoteMedia,false);
+  const settings=normalizeSettings({allowRemoteMedia:true,remoteMediaHosts:[' Images.Example.com ','https://evil.example','bad host','images.example.com']});
+  assert.equal(settings.allowRemoteMedia,true);
+  assert.deepEqual(settings.remoteMediaHosts,['images.example.com']);
+});

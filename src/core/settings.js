@@ -27,7 +27,7 @@ export function normalizeModeSettings(raw, fallback, options = {}) {
 export function defaultSettings(options = {}) {
   const defaults = defaultModeSettings(options); const modeSettings = {};
   (options.modes || DEFAULT_MODES).forEach((mode) => { modeSettings[mode] = cloneModeSettings(defaults, options); });
-  return { ...defaults, mode: 'test', modeSettings, theme: 'light', themeMode: 'auto', uiFontSize: 'default', uiFontFamily: 'default' };
+  return { ...defaults, mode: 'test', modeSettings, theme: 'light', themeMode: 'auto', uiFontSize: 'default', uiFontFamily: 'default', allowRemoteMedia:false, remoteMediaHosts:[] };
 }
 export function normalizeSettings(saved, options = {}) {
   const base = defaultSettings(options);
@@ -42,5 +42,8 @@ export function normalizeSettings(saved, options = {}) {
   merged.mode = mode; merged.modeSettings = modeSettings;
   merged.uiFontSize = ['small', 'default', 'large'].includes(saved.uiFontSize) ? saved.uiFontSize : 'default';
   merged.uiFontFamily = ['default', 'serif', 'sans'].includes(saved.uiFontFamily) ? saved.uiFontFamily : 'default';
+  merged.allowRemoteMedia = saved.allowRemoteMedia === true;
+  merged.remoteMediaHosts = [...new Set((Array.isArray(saved.remoteMediaHosts) ? saved.remoteMediaHosts : [])
+    .map((host) => String(host).trim().toLowerCase()).filter((host) => /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/.test(host)))];
   return merged;
 }
