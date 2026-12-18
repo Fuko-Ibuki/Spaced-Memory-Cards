@@ -687,6 +687,51 @@ export function bindNotesPageDrop(container, { window = globalThis.window, onFil
   return cleanup;
 }
 
+/** Highlight matching note text, scroll the first result into view, then clear transient marks. */
+export function highlightNoteSearchMatch(target, query, { document = globalThis.document, window = globalThis.window, createWalker } = {}) {
+  const root = target?.querySelector('.note-rich') || target;
+  if (!root) return;
+  root.querySelectorAll('.note-search-highlight').forEach((mark) => mark.replaceWith(document.createTextNode(mark.textContent || '')));
+  const value = String(query || '').trim();
+  if (!value) return;
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const matcher = new RegExp(escaped, 'ig');
+  const walker = createWalker(root);
+  const nodes = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.parentElement?.closest('mark,code,pre,.note-card-actions')) continue;
+    matcher.lastIndex = 0;
+    if (matcher.test(node.nodeValue || '')) nodes.push(node);
+  }
+  nodes.forEach((textNode) => {
+    const fragment = document.createDocumentFragment();
+    const text = textNode.nodeValue || '';
+    let last = 0;
+    matcher.lastIndex = 0;
+    text.replace(matcher, (match, offset) => {
+      fragment.append(text.slice(last, offset));
+      const mark = document.createElement('mark');
+      mark.className = 'note-search-highlight';
+      mark.textContent = match;
+      fragment.append(mark);
+      last = offset + match.length;
+      return match;
+    });
+    fragment.append(text.slice(last));
+    textNode.replaceWith(fragment);
+    matcher.lastIndex = 0;
+  });
+  const first = root.querySelector('.note-search-highlight');
+  if (!first) return;
+  first.scrollIntoView({ block:'center', inline:'nearest', behavior:'auto' });
+  target.classList.add('note-search-target-highlight');
+  window.setTimeout(() => {
+    target.classList.remove('note-search-target-highlight');
+    root.querySelectorAll('.note-search-highlight').forEach((mark) => mark.replaceWith(document.createTextNode(mark.textContent || '')));
+  }, 3200);
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

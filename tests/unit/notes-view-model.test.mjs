@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesPageDrop, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
+import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesPageDrop, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, highlightNoteSearchMatch, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -423,4 +423,12 @@ test('notes page drop overlay handles nested drags, filters files and cleans lis
   assert.equal(classes.has('notes-dragging'),false);
   cleanup();
   assert.equal(events.drop,undefined);
+});
+
+test('note search highlight clears transient matches for an empty query', () => {
+  const replacements=[]; const mark={textContent:'hit',replaceWith:(value)=>replacements.push(value)};
+  const root={querySelectorAll:()=>[mark],querySelector:()=>null};
+  const target={querySelector:()=>root};
+  highlightNoteSearchMatch(target,'  ',{document:{createTextNode:(text)=>({text})},createWalker:()=>{throw new Error('walker should not run')}});
+  assert.deepEqual(replacements,[{text:'hit'}]);
 });
