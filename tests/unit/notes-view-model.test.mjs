@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBookmarkControl, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { bindNotesBookmarkControl, bindNotesFilterControls, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -77,4 +77,41 @@ test('notes page model derives filter choices, normalized query and favorite-onl
   assert.deepEqual(model.filteredSections[0].articles.map((article)=>article.id),['d']);
   assert.equal(model.visibleTocGroups[0].title,'第二章');
   assert.equal(model.tocCollapsed,true);
+});
+
+test('notes filter and overflow menus preserve active state and escape labels', () => {
+  const notesFilter={subject:'数学<',type:'concept',bookmarked:true};
+  const escapeHtml=(value)=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const filter=renderNotesFilterMenu({notesFilter,subjects:['数学<'],types:['concept'],selectedTypes:['concept'],typeLabels:{concept:'概念'},escapeHtml});
+  assert.match(filter,/checked/);
+  assert.match(filter,/value="数学&lt;"/);
+  assert.match(filter,/概念/);
+  const more=renderNotesMoreMenu({noteSources:[{key:'subject:数学<',label:'数学<'},{key:'file:notes',label:'Notes'}],sourceFilter:'all',escapeHtml});
+  assert.match(more,/data-menu-import/);
+  assert.match(more,/data-notes-source="subject:数学&lt;"/);
+  assert.match(more,/显示全部/);
+});
+
+test('notes filter controls emit immutable filter updates and request rerender', () => {
+  const subjectButton={dataset:{notesFilterSubject:'線性代數'},onclick:null};
+  const typeInput={value:'concept',checked:false,onchange:null};
+  const resetButton={onclick:null};
+  const selectors={
+    '[data-notes-filter-subject]':[subjectButton],
+    '[data-notes-heading-filter-reset]':[resetButton],
+    '[data-notes-heading-subject]':[],
+    '[data-notes-heading-type]':[typeInput],
+    '[data-notes-filter-type]':[],
+  };
+  const container={querySelectorAll:(selector)=>selectors[selector]||[],querySelector:()=>null};
+  const updates=[]; let renders=0;
+  const notesFilter={subject:'all',type:['concept'],bookmarked:false,search:''};
+  bindNotesFilterControls(container,{notesFilter,types:['concept','proof'],selectedTypes:['concept'],updateFilter:(next)=>updates.push(next),render:()=>renders++});
+  subjectButton.onclick();
+  typeInput.onchange();
+  resetButton.onclick();
+  assert.equal(updates[0].subject,'線性代數');
+  assert.deepEqual(updates[1].type,[]);
+  assert.deepEqual(updates[2].type,['concept','proof']);
+  assert.equal(renders,3);
 });

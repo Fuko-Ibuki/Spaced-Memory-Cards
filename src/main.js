@@ -31,7 +31,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   win.SMC_SRS = srs;
   win.SMC_GRADING = grading;
   win.SMC_STORAGE = storage;
-  win.SMC_NOTES = { ...notes, ...notesViewModel, renderNotesToc: notesView.renderNotesToc, renderNotesSections: notesView.renderNotesSections, bindNotesBookmarkControl: notesView.bindNotesBookmarkControl };
+  win.SMC_NOTES = { ...notes, ...notesViewModel, renderNotesToc: notesView.renderNotesToc, renderNotesSections: notesView.renderNotesSections, bindNotesBookmarkControl: notesView.bindNotesBookmarkControl, renderNotesFilterMenu: notesView.renderNotesFilterMenu, renderNotesMoreMenu: notesView.renderNotesMoreMenu, bindNotesFilterControls: notesView.bindNotesFilterControls };
   win.SMC_SELECTION = selection;
   win.SMC_DECK = deck;
   win.SMC_SESSION = session;

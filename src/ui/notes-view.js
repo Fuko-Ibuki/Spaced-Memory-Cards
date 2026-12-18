@@ -33,6 +33,38 @@ export function bindNotesBookmarkControl(button, toggleBookmark) {
   };
 }
 
+/** Render the detailed filter panel used from the notes heading. */
+export function renderNotesFilterMenu({ notesFilter, subjects, types, selectedTypes, typeLabels = {}, escapeHtml = String }) {
+  return `<div class="notes-filter-menu"><button type="button" class="notes-filter-menu-all" data-notes-heading-filter-reset>全部笔记</button><strong>范围</strong><label class="notes-filter-check"><input type="checkbox" data-notes-heading-bookmarked ${notesFilter.bookmarked?'checked':''}><span>仅收藏内容</span></label><strong>笔记本（学科）</strong><div class="notes-filter-choice-list">${[['all','全部笔记本'],...subjects.map((subject)=>[subject,subject])].map(([value,label])=>`<label class="notes-filter-check"><input type="radio" name="notes-subject" value="${escapeHtml(value)}" data-notes-heading-subject ${notesFilter.subject===value?'checked':''}><span>${escapeHtml(label)}</span></label>`).join('')}</div><strong>分类</strong><div class="notes-filter-choice-list"><label class="notes-filter-check"><input type="checkbox" data-notes-heading-types-all ${selectedTypes.length===types.length?'checked':''}><span>全部类型</span></label>${types.map((type)=>`<label class="notes-filter-check"><input type="checkbox" value="${escapeHtml(type)}" data-notes-heading-type ${selectedTypes.includes(type)?'checked':''}><span>${escapeHtml(typeLabels[type]||type)}</span></label>`).join('')}</div></div>`;
+}
+
+/** Render the compact source/type choices in the toolbar overflow menu. */
+export function renderNotesMoreMenu({ noteSources, sourceFilter, escapeHtml = String }) {
+  const sourceMenu = noteSources.length ? `<div class="notes-menu-divider" role="separator"></div><div class="notes-menu-sources">${noteSources.length>1?`<button type="button" class="${sourceFilter==='all'?'active':''}" data-notes-source="all">显示全部</button>`:''}${noteSources.map((source)=>`<button type="button" class="${sourceFilter===source.key||(noteSources.length===1&&sourceFilter==='all')?'active':''}" data-notes-source="${escapeHtml(source.key)}">${escapeHtml(source.label)}</button>`).join('')}</div>` : '';
+  return `<div class="notes-menu-actions"><button type="button" data-menu-import>导入笔记</button><button type="button" data-menu-export>导出笔记</button></div>${sourceMenu}`;
+}
+
+/** Bind all visible notes filter controls through an injected state updater. */
+export function bindNotesFilterControls(container, { notesFilter, types, selectedTypes, updateFilter, render = () => {} }) {
+  const update = (patch) => { updateFilter({ ...notesFilter, ...patch }); render(); };
+  container.querySelectorAll('[data-notes-filter-subject]').forEach((button) => { button.onclick = () => update({ subject:button.dataset.notesFilterSubject }); });
+  const reset = () => update({ subject:'all', type:types, bookmarked:false, search:'' });
+  container.querySelectorAll('[data-notes-heading-filter-reset]').forEach((button) => { button.onclick = reset; });
+  const favorite = container.querySelector('[data-notes-heading-bookmarked]');
+  if (favorite) favorite.onchange = () => update({ bookmarked:favorite.checked });
+  container.querySelectorAll('[data-notes-heading-subject]').forEach((input) => { input.onchange = () => update({ subject:input.value }); });
+  const allTypes = container.querySelector('[data-notes-heading-types-all]');
+  if (allTypes) allTypes.onchange = () => update({ type:allTypes.checked ? types : [] });
+  container.querySelectorAll('[data-notes-heading-type]').forEach((input) => { input.onchange = () => {
+    const next = new Set(selectedTypes);
+    if (input.checked) next.add(input.value); else next.delete(input.value);
+    update({ type:[...next] });
+  }; });
+  container.querySelectorAll('[data-notes-filter-type]').forEach((button) => { button.onclick = () => update({ type:button.dataset.notesFilterType }); });
+  const bookmarkFilter = container.querySelector('[data-notes-filter-bookmarked]');
+  if (bookmarkFilter) bookmarkFilter.onclick = () => update({ bookmarked:!notesFilter.bookmarked });
+}
+
 /** Transitional notes renderer adapter; legacy interactions are injected until extracted. */
 export function renderNotesView(container, ctx = {}) {
   if (typeof ctx.renderLegacyNotesView !== 'function') throw new TypeError('Legacy notes renderer is required');
