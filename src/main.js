@@ -6,9 +6,11 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const srs = await import('./domain/srs/schedule.js');
   const grading = await import('./domain/grading/fill-blanks.js');
   const storage = await import('./core/storage.js');
+  const notes = await import('./domain/notes/identity.js');
   win.SMC_SRS = srs;
   win.SMC_GRADING = grading;
   win.SMC_STORAGE = storage;
+  win.SMC_NOTES = notes;
   if (!doc.querySelector('script[data-smc-legacy]')) {
     const script = doc.createElement('script');
     script.dataset.smcLegacy = 'true';

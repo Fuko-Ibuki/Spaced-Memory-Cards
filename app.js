@@ -588,9 +588,9 @@ function applyNoteTestConfig(config){
   if(typeof config.chapterFilter==='string') s.chapterFilter=config.chapterFilter;
 }
 function noteArticleMatchesQuestion(article,q){
+  if(globalThis.SMC_NOTES?.noteArticleMatchesQuestion) return globalThis.SMC_NOTES.noteArticleMatchesQuestion(article,q);
   if(!article||!q) return false;
-  return (article.questionId && (String(q.uid)===String(article.questionId) || String(q.rawId)===String(article.questionId))) ||
-    String(q.uid)===String(article.id) || String(q.rawId)===String(article.id) || q.question===article.title;
+  return (article.questionId && (String(q.uid)===String(article.questionId) || String(q.rawId)===String(article.questionId))) || String(q.uid)===String(article.id) || String(q.rawId)===String(article.id) || q.question===article.title;
 }
 function isNoteArticleLinked(article){
   if(!article||!App.deck) return false;
@@ -706,15 +706,18 @@ function mergeNotesPackage(pack, opts={}){
   return task;
 }
 async function mergeNotesPackageNow(pack, opts={}){
-  const existing=App.notesPackage;
+  const result=globalThis.SMC_NOTES?.mergeNoteArticles
+    ? globalThis.SMC_NOTES.mergeNoteArticles(App.notesPackage,{...pack,mergeTimestamp:Date.now()})
+    : mergeNotesPackageLegacy(App.notesPackage,pack);
+  App.notesPackage=result.package;
+  await Store.setJSON(STORAGE_KEYS.notesPackage,result.package);
+  return result.added;
+}
+function mergeNotesPackageLegacy(existing,pack){
   const seen=new Set((existing?.sections||[]).flatMap(section=>(section.articles||[]).map(article=>`${article.questionId||article.id}|${article.title}|${article.body}`)));
-  const fresh=pack.sections.map(section=>({...section, sourceTimestamp:pack.importedAt, sourceName:pack.sourceName, sourceSubject:pack.subject||'', sourceKey:pack.sourceKey, sourceLabel:pack.sourceLabel, articles:(section.articles||[]).filter(article=>{ const key=`${article.questionId||article.id}|${article.title}|${article.body}`; if(seen.has(key)) return false; seen.add(key); return true; })})).filter(section=>section.articles.length);
-  const sourceNames=[...(existing?.sourceNames||String(existing?.sourceName||'').split(', ').filter(Boolean)),pack.sourceName].filter((value,index,list)=>value&&list.indexOf(value)===index);
-  const legacySections=(existing?.sections||[]).map(section=>{ const sourceName=section.sourceName||existing.sourceName?.split(', ')[0]||''; const sourceSubject=section.sourceSubject||existing.subject||''; const sourceLabel=section.sourceLabel||String(sourceSubject).trim()||sourceName.replace(/\.html?$/i,''); const sourceKey=section.sourceKey||(String(sourceSubject).trim()?`subject:${String(sourceSubject).trim()}`:`file:${sourceLabel}`); return {...section,sourceName,sourceSubject,sourceLabel,sourceKey,sourceTimestamp:section.sourceTimestamp||existing.importedAt||0}; });
-  const merged=existing ? {...existing, subject:existing.subject||pack.subject, deckId:existing.deckId||pack.deckId, sourceName:sourceNames.join(', '), sourceNames, originalSources:Object.assign({},existing.originalSources||{},pack.originalSources||{}), importedAt:Date.now(), sections:[...legacySections,...fresh].sort((a,b)=>(a.sourceTimestamp||0)-(b.sourceTimestamp||0)), totalArticles:(existing.totalArticles||0)+fresh.reduce((n,section)=>n+section.articles.length,0)} : {...pack,sourceNames:[pack.sourceName],sections:fresh};
-  App.notesPackage=merged;
-  await Store.setJSON(STORAGE_KEYS.notesPackage,merged);
-  return fresh.reduce((n,section)=>n+section.articles.length,0);
+  const fresh=pack.sections.map(section=>({...section,sourceTimestamp:pack.importedAt,sourceName:pack.sourceName,sourceSubject:pack.subject||'',sourceKey:pack.sourceKey,sourceLabel:pack.sourceLabel,articles:(section.articles||[]).filter(article=>{const key=`${article.questionId||article.id}|${article.title}|${article.body}`;if(seen.has(key))return false;seen.add(key);return true;})})).filter(section=>section.articles.length);
+  const count=fresh.reduce((n,section)=>n+section.articles.length,0);
+  return {package:existing?{...existing,sections:[...(existing.sections||[]),...fresh],totalArticles:(existing.totalArticles||0)+count,importedAt:Date.now()}:{...pack,sourceNames:[pack.sourceName],sections:fresh},added:count};
 }
 async function handleNotesHtmlFile(file, opts={}){
   const name=file?.name || 'notes.html';
