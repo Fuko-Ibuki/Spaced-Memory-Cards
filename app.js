@@ -1266,10 +1266,7 @@ function restoreNotesScrollPosition(){
 window.addEventListener('scroll', captureNotesScrollPosition, {passive:true});
 window.addEventListener('pagehide', flushNotesScrollPosition);
 function renderViewContent(viewName,view){
-  if(globalThis.SMC_CORE?.renderLegacyView) return globalThis.SMC_CORE.renderLegacyView(viewName,view,{
-    load:renderLoadView,setup:renderSetupView,quiz:renderQuizView,grading:renderGradingView,report:renderReportView,
-    stats:renderStatsView,notes:renderNotesView,settings:renderSettingsView,record:renderRecordDetailView,browse:renderBrowseView
-  });
+  if(globalThis.SMC_VIEWS?.renderView) return globalThis.SMC_VIEWS.renderView(viewName,view);
   if(viewName==='load')renderLoadView(view);else if(viewName==='setup')renderSetupView(view);else if(viewName==='quiz')renderQuizView(view);else if(viewName==='grading')renderGradingView(view);else if(viewName==='report')renderReportView(view);else if(viewName==='stats')renderStatsView(view);else if(viewName==='notes')renderNotesView(view);else if(viewName==='settings')renderSettingsView(view);else if(viewName==='record')renderRecordDetailView(view);else if(viewName==='browse')renderBrowseView(view);else renderLoadView(view);
 }
 function renderNav(){
@@ -1533,6 +1530,7 @@ function bumpStreakPill(){
    §9. 视图：加载题库
    ============================================================ */
 function renderLoadView(container){
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderLoadView",container)) return;
   const localDeckHtml = App.localDecks && App.localDecks.length ? `
       <div class="local-deck-panel">
         <div class="local-deck-title">同目录题库</div>
@@ -1907,6 +1905,7 @@ function switchLearningMode(nextMode){
   render();
 }
 function renderSetupView(container){
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderSetupView",container)) return;
   const deck = App.deck, s = App.settings;
   const modeCards = ['flashcard','learn','test'].map(key=>{
     const m = MODE_INFO[key];
@@ -2731,6 +2730,7 @@ async function finalizeSession(){
    §13. 视图：答题卡片流
    ============================================================ */
 function renderQuizView(container){
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderQuizView",container)) return;
   const sess = App.session;
   if (!sess){ App.view='setup'; render(); return; }
   if (!Array.isArray(sess.completedUids)){
@@ -3604,6 +3604,7 @@ function confirmExitSession(){
    §14. 视图：主观题自评（测试模式统一判分阶段）
    ============================================================ */
 function renderGradingView(container){
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderGradingView",container)) return;
   const sess = App.session;
   if (!sess){ App.view='setup'; render(); return; }
   const pending = sess.results.filter(r=>r.graded===false);
@@ -3752,6 +3753,7 @@ function hasRelatedNotesForDeck(deck){
   return App.notesPackage.deckId===deck.id || (App.notesPackage.sections||[]).some(section=>section.sourceDeckId===deck.id || (section.articles||[]).some(article=>(deck.questions||[]).some(q=>noteArticleMatchesQuestion(article,q))));
 }
 function renderBrowseView(container){
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderBrowseView",container)) return;
   const deck = App.deck;
   const showAns = App._browseShowAnswers !== false;
   const scope = App.browseScope || 'all';
@@ -4159,6 +4161,7 @@ function setupBrowseScrollSpy(container, idPrefix='bq'){
 
 
 function renderReportView(container){
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderReportView",container)) return;
   const r = App.lastReport;
   if (!r){ App.view='setup'; render(); return; }
   container.className = 'view-pad fade-in';
@@ -4324,6 +4327,7 @@ function recordQuestionList(record){
   }).filter(Boolean);
 }
 function renderRecordDetailView(container){
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderRecordDetailView",container)) return;
   const record = findSessionRecord(App.recordDetailId);
   if (!record){ App.view='stats'; render(); return; }
   const showAns = App._recordShowAnswers !== false;
@@ -4556,6 +4560,7 @@ function notesCalendarModal(container,days,monthKey,readingKey=''){
 }
 
 function renderNotesView(container){
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderNotesView",container)) return;
   container.className='view-pad';
   const pack=App.notesPackage;
   if (!pack){
@@ -4969,6 +4974,7 @@ function bindNotesImport(container){
   dz.addEventListener('drop',e=>{ if(e.dataTransfer.files?.length) Promise.all(Array.from(e.dataTransfer.files).filter(file=>/\.(html?|zip)$/i.test(file.name||'')).map(handleNotesImportFile)); });
 }
 function renderSettingsView(container){
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderSettingsView",container)) return;
   container.className='view-pad fade-in';
   container.innerHTML=`<div class="container"><div class="section-title settings-section-title">设置<span class="line"></span></div><div class="panel settings-summary"><div class="settings-panel-heading"><div><h3>应用设置</h3><p class="muted">主题可通过顶部右侧按钮切换；学习参数在学习页面中调整。</p></div></div></div>${typographySettingsHtml()}${deckLibraryManagementHtml()}${cacheManagementHtml()}</div>`;
   bindTypographySettings(container);
@@ -4980,6 +4986,7 @@ function renderSettingsView(container){
    §17. 视图：统计仪表盘
    ============================================================ */
 function renderStatsView(container){
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderStatsView",container)) return;
   const p = App.progress, sessions = p.sessions;
   container.className = 'view-pad fade-in';
   const overallPct = p.totals.totalMaxPoints>0 ? Math.round((p.totals.totalScorePoints/p.totals.totalMaxPoints)*1000)/10 : 0;
