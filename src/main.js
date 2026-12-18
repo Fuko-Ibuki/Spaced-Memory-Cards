@@ -7,10 +7,15 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const grading = await import('./domain/grading/fill-blanks.js');
   const storage = await import('./core/storage.js');
   const notes = await import('./domain/notes/identity.js');
+  const selection = await import('./domain/deck/selection.js');
+  const router = await import('./core/router.js');
+  const store = await import('./core/store.js');
   win.SMC_SRS = srs;
   win.SMC_GRADING = grading;
   win.SMC_STORAGE = storage;
   win.SMC_NOTES = notes;
+  win.SMC_SELECTION = selection;
+  win.SMC_CORE = { ...router, ...store };
   if (!doc.querySelector('script[data-smc-legacy]')) {
     const script = doc.createElement('script');
     script.dataset.smcLegacy = 'true';
