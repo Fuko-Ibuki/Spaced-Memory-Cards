@@ -928,23 +928,13 @@ async function saveSettings(){
 }
 
 function defaultProgress(){
-  return { streak:{current:0,longest:0,lastDate:null}, sessions:[],
-           totals:{totalSessions:0,totalQuestionsAnswered:0,totalScorePoints:0,totalMaxPoints:0,totalTimeMs:0},
-           reviewBook:{}, wrongBook:{}, questionStats:{}, cardAnnotations:{} };
+  return globalThis.SMC_CORE?.defaultProgress ? globalThis.SMC_CORE.defaultProgress() : {streak:{current:0,longest:0,lastDate:null},sessions:[],totals:{totalSessions:0,totalQuestionsAnswered:0,totalScorePoints:0,totalMaxPoints:0,totalTimeMs:0},reviewBook:{},wrongBook:{},questionStats:{},cardAnnotations:{}};
 }
 async function loadProgress(){
-  const saved = await Store.getJSON(STORAGE_KEYS.progress, null);
-  const base = defaultProgress();
-  if (!saved) return base;
-  return Object.assign({}, base, saved, {
-    streak:Object.assign({}, base.streak, saved.streak||{}),
-    totals:Object.assign({}, base.totals, saved.totals||{}),
-    sessions:Array.isArray(saved.sessions) ? saved.sessions : [],
-    reviewBook:saved.reviewBook && typeof saved.reviewBook==='object' ? saved.reviewBook : {},
-    wrongBook:saved.wrongBook && typeof saved.wrongBook==='object' ? saved.wrongBook : {},
-    questionStats:saved.questionStats && typeof saved.questionStats==='object' ? saved.questionStats : {},
-    cardAnnotations:saved.cardAnnotations && typeof saved.cardAnnotations==='object' ? saved.cardAnnotations : {}
-  });
+  const saved=await Store.getJSON(STORAGE_KEYS.progress,null);
+  if(globalThis.SMC_CORE?.normalizeProgress) return globalThis.SMC_CORE.normalizeProgress(saved);
+  const base=defaultProgress(); if(!saved)return base;
+  return Object.assign({},base,saved,{streak:Object.assign({},base.streak,saved.streak||{}),totals:Object.assign({},base.totals,saved.totals||{}),sessions:Array.isArray(saved.sessions)?saved.sessions:[],reviewBook:saved.reviewBook&&typeof saved.reviewBook==='object'?saved.reviewBook:{},wrongBook:saved.wrongBook&&typeof saved.wrongBook==='object'?saved.wrongBook:{},questionStats:saved.questionStats&&typeof saved.questionStats==='object'?saved.questionStats:{},cardAnnotations:saved.cardAnnotations&&typeof saved.cardAnnotations==='object'?saved.cardAnnotations:{}});
 }
 async function saveProgress(){ await Store.setJSON(STORAGE_KEYS.progress, App.progress); }
 
