@@ -19,7 +19,7 @@ export function dueCount(deck, srs, now = Date.now()) {
   return (deck?.questions || []).filter((question) => !srs?.[question.uid] || srs[question.uid].dueAt <= now).length;
 }
 
-export function streakForDate(streakState, now, toDate = (timestamp) => new Date(timestamp).toISOString().slice(0, 10)) {
+export function streakForDate(streakState, now = Date.now(), toDate = (timestamp) => new Date(timestamp).toISOString().slice(0, 10)) {
   const today = toDate(now);
   let { current = 0, longest = 0, lastDate = null } = streakState || {};
   let bumped = false;
