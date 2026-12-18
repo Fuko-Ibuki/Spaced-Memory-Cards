@@ -96,3 +96,30 @@ export function mergeSessionHistory(existingSessions, incomingSessions, deletedS
     .concat(added).sort((left, right) => (right.startedAt || 0) - (left.startedAt || 0)).slice(0, Math.max(0, limit));
   return { sessions, deletedSessionIds:[...deletedIds], addedCount:added.length };
 }
+
+/** Merge notebook IDs per deck while preserving local-before-imported order. */
+export function mergeNotebookMaps(existingBooks, incomingBooks, normalizeUidList = (list) => Array.isArray(list) ? [...new Set(list.filter(Boolean).map(String))] : []) {
+  const output = {};
+  const kinds = new Set([...Object.keys(existingBooks || {}), ...Object.keys(incomingBooks || {})]);
+  for (const kind of kinds) {
+    const existing = existingBooks?.[kind] || {};
+    const incoming = incomingBooks?.[kind] || {};
+    output[kind] = {};
+    for (const deckId of new Set([...Object.keys(existing), ...Object.keys(incoming)])) {
+      output[kind][deckId] = [...new Set(normalizeUidList(existing[deckId]).concat(normalizeUidList(incoming[deckId])))];
+    }
+  }
+  return output;
+}
+
+/** Shallow-merge imported card annotations without mutating either input. */
+export function mergeCardAnnotations(existingAnnotations, incomingAnnotations) {
+  const output = {};
+  for (const deckId of new Set([...Object.keys(existingAnnotations || {}), ...Object.keys(incomingAnnotations || {})])) {
+    const existing = existingAnnotations?.[deckId];
+    const incoming = incomingAnnotations?.[deckId];
+    output[deckId] = { ...(existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : {}),
+      ...(incoming && typeof incoming === 'object' && !Array.isArray(incoming) ? incoming : {}) };
+  }
+  return output;
+}

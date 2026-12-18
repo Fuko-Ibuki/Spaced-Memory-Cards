@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
+import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
 import { recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
@@ -67,4 +67,16 @@ test('session history merge deduplicates, filters deleted IDs, sorts newest firs
   const incoming = [{id:'shared',startedAt:8},{id:'new',startedAt:5},{id:'revived',startedAt:6}];
   const merged = mergeSessionHistory(existing,incoming,['deleted'],['revived'],2);
   assert.deepEqual(merged,{sessions:[{id:'new',startedAt:5},{id:'shared',startedAt:2}],deletedSessionIds:['deleted','revived'],addedCount:1});
+});
+
+test('progress merge combines notebooks without duplicates and lets imported annotations win', () => {
+  const currentBooks = {reviewBook:{d:['q1','q2']},wrongBook:{d:['q3']}};
+  const incomingBooks = {reviewBook:{d:['q2','q4'],other:['q5']},wrongBook:{d:['q3','q6']}};
+  assert.deepEqual(mergeNotebookMaps(currentBooks,incomingBooks),{
+    reviewBook:{d:['q1','q2','q4'],other:['q5']},wrongBook:{d:['q3','q6']},
+  });
+  const currentAnnotations={d:{q1:'local',q2:'keep'}};
+  const incomingAnnotations={d:{q1:'imported'},other:{q9:'new'},invalid:['ignored']};
+  assert.deepEqual(mergeCardAnnotations(currentAnnotations,incomingAnnotations),{d:{q1:'imported',q2:'keep'},other:{q9:'new'},invalid:{}});
+  assert.deepEqual(currentBooks.reviewBook.d,['q1','q2']);
 });

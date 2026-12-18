@@ -4068,20 +4068,12 @@ async function importHistoryObj(progressObj, opts={}){
     reviewBook:normalizeNotebookMap(reviewSource),
     wrongBook:deriveWrongBookFromSessions(progressObj.sessions, wrongSource)
   };
-  ['reviewBook','wrongBook'].forEach(k=>{
-    App.progress[k] = App.progress[k] || {};
-    const incoming = incomingBooks[k] || {};
-    Object.keys(incoming).forEach(deckId=>{
-      const set = new Set(normalizeUidList(App.progress[k][deckId]).concat(normalizeUidList(incoming[deckId])));
-      App.progress[k][deckId] = [...set];
-    });
-  });
+  const mergedBooks=globalThis.SMC_PROGRESS.mergeNotebookMaps(
+    {reviewBook:App.progress.reviewBook||{},wrongBook:App.progress.wrongBook||{}},incomingBooks,normalizeUidList);
+  App.progress.reviewBook=mergedBooks.reviewBook||{};
+  App.progress.wrongBook=mergedBooks.wrongBook||{};
   const incomingAnnotations=progressObj.cardAnnotations && typeof progressObj.cardAnnotations==='object' ? progressObj.cardAnnotations : {};
-  App.progress.cardAnnotations=App.progress.cardAnnotations||{};
-  Object.entries(incomingAnnotations).forEach(([deckId,notes])=>{
-    if(!notes || typeof notes!=='object') return;
-    App.progress.cardAnnotations[deckId]=Object.assign({},App.progress.cardAnnotations[deckId]||{},notes);
-  });
+  App.progress.cardAnnotations=globalThis.SMC_PROGRESS.mergeCardAnnotations(App.progress.cardAnnotations,incomingAnnotations);
   rebuildProgressDerivedState();
   await saveProgress();
   if (!opts.silent) toast(`已导入并合并 ${mergedHistory.addedCount} 条新记录`, {icon:'✅'});
