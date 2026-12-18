@@ -4081,18 +4081,8 @@ async function importHistoryObj(progressObj, opts={}){
 async function importDeckRegistry(registry){
   if (!Array.isArray(registry)) return;
   const existing = await Store.getJSON(STORAGE_KEYS.deckRegistry, []);
-  const byId = new Map();
-  if (Array.isArray(existing)){
-    existing.forEach(d=>{ if (d && d.id) byId.set(d.id, d); });
-  }
-  registry.forEach(d=>{
-    if (!d || !d.id) return;
-    const prev = byId.get(d.id) || {};
-    byId.set(d.id, Object.assign({}, prev, d, {
-      lastUsed:Math.max(prev.lastUsed || 0, d.lastUsed || 0)
-    }));
-  });
-  await Store.setJSON(STORAGE_KEYS.deckRegistry, [...byId.values()]);
+  const merged=globalThis.SMC_DECK.mergeDeckRegistry(existing,registry);
+  await Store.setJSON(STORAGE_KEYS.deckRegistry,merged);
 }
 async function importAllDataObj(obj){
   if (obj.settings) await importConfigObj(obj.settings, {silent:true});
