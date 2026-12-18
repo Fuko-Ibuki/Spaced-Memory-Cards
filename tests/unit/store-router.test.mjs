@@ -33,3 +33,11 @@ test('state bridge preserves object identity while observing mutable property wr
   assert.equal(bridge.view, target.view);
   assert.deepEqual(events.map(([key, value]) => [key, value]), [['view', 'setup'], ['view', undefined]]);
 });
+
+test('view registry maps view names with a load fallback', async () => {
+  const { renderLegacyView } = await import('../../src/ui/view-runtime.js');
+  const calls = [];
+  renderLegacyView('settings', {}, { load: () => calls.push('load'), settings: () => calls.push('settings') });
+  renderLegacyView('unregistered', {}, { load: () => calls.push('fallback') });
+  assert.deepEqual(calls, ['settings', 'fallback']);
+});

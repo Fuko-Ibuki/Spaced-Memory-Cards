@@ -29,3 +29,14 @@ export function createRouter({ window: win = globalThis.window, routes = {}, onN
   const start = () => { win?.addEventListener('hashchange', mount); mount(); return () => { win?.removeEventListener('hashchange', mount); active?.destroy?.(); active = null; }; };
   return Object.freeze({ go, replace, start, current: parse });
 }
+
+/** Build view components from a registry of render callbacks. */
+export function createViewRegistry(views, { clear = (container) => { container.innerHTML = ''; } } = {}) {
+  return Object.freeze(Object.fromEntries(Object.entries(views || {}).map(([name, render]) => [name, {
+    mount({ container }) {
+      clear(container);
+      render(container);
+      return { update: () => render(container), destroy: () => clear(container) };
+    }
+  }])));
+}

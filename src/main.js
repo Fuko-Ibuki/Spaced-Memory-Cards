@@ -14,6 +14,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const store = await import('./core/store.js');
   const settings = await import('./core/settings.js');
   const progress = await import('./core/progress.js');
+  const viewRuntime = await import('./ui/view-runtime.js');
   win.SMC_SRS = srs;
   win.SMC_GRADING = grading;
   win.SMC_STORAGE = storage;
@@ -21,7 +22,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   win.SMC_SELECTION = selection;
   win.SMC_DECK = deck;
   win.SMC_SESSION = session;
-  win.SMC_CORE = { ...router, ...store, ...settings, ...progress };
+  win.SMC_CORE = { ...router, ...store, ...settings, ...progress, ...viewRuntime };
   if (!doc.querySelector('script[data-smc-legacy]')) {
     const script = doc.createElement('script');
     script.dataset.smcLegacy = 'true';

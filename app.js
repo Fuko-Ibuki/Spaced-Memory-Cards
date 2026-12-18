@@ -1265,18 +1265,12 @@ function restoreNotesScrollPosition(){
 }
 window.addEventListener('scroll', captureNotesScrollPosition, {passive:true});
 window.addEventListener('pagehide', flushNotesScrollPosition);
-function renderViewContent(viewName, view){
-  if (viewName==='load') renderLoadView(view);
-  else if (viewName==='setup') renderSetupView(view);
-  else if (viewName==='quiz') renderQuizView(view);
-  else if (viewName==='grading') renderGradingView(view);
-  else if (viewName==='report') renderReportView(view);
-  else if (viewName==='stats') renderStatsView(view);
-  else if (viewName==='notes') renderNotesView(view);
-  else if (viewName==='settings') renderSettingsView(view);
-  else if (viewName==='record') renderRecordDetailView(view);
-  else if (viewName==='browse') renderBrowseView(view);
-  else renderLoadView(view);
+function renderViewContent(viewName,view){
+  if(globalThis.SMC_CORE?.renderLegacyView) return globalThis.SMC_CORE.renderLegacyView(viewName,view,{
+    load:renderLoadView,setup:renderSetupView,quiz:renderQuizView,grading:renderGradingView,report:renderReportView,
+    stats:renderStatsView,notes:renderNotesView,settings:renderSettingsView,record:renderRecordDetailView,browse:renderBrowseView
+  });
+  if(viewName==='load')renderLoadView(view);else if(viewName==='setup')renderSetupView(view);else if(viewName==='quiz')renderQuizView(view);else if(viewName==='grading')renderGradingView(view);else if(viewName==='report')renderReportView(view);else if(viewName==='stats')renderStatsView(view);else if(viewName==='notes')renderNotesView(view);else if(viewName==='settings')renderSettingsView(view);else if(viewName==='record')renderRecordDetailView(view);else if(viewName==='browse')renderBrowseView(view);else renderLoadView(view);
 }
 function renderNav(){
   const nav = document.getElementById('topnav');
