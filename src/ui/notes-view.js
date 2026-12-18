@@ -796,6 +796,28 @@ export function openNotesSearchModal({ root, App, escapeHtml = String, closeModa
   return true;
 }
 
+/** Open and bind the legacy combined notes filter/import modal. */
+export function openNotesFilterModal({ root, App, subjects = [], types = [], typeLabels = {}, escapeHtml = String, closeModal = () => {}, render = () => {} } = {}) {
+  if (!root) return false;
+  const filter = App.notesFilter || { subject:'all', type:'all', bookmarked:false, search:'' };
+  const choice = (kind, value, label, active) => `<button type="button" class="notes-filter-choice${active ? ' active' : ''}" data-modal-filter-${kind}="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
+  root.innerHTML = `<div class="modal-overlay notes-filter-overlay" id="modal-overlay"><div class="modal-box notes-filter-modal" role="dialog" aria-modal="true" aria-labelledby="notes-filter-title"><button type="button" class="notes-filter-close" aria-label="关闭">􀆄</button><h3 id="notes-filter-title">更多</h3><div class="notes-more-actions"><button type="button" data-modal-open-import>导入笔记</button><button type="button" data-modal-open-filter>筛选</button><button type="button" data-modal-open-search>搜索</button></div><button type="button" class="notes-filter-import" data-modal-import-notes>导入笔记</button><input class="hidden-input" type="file" multiple accept=".html,.htm,text/html" data-modal-notes-input><div class="notes-filter-search"><input type="search" placeholder="搜索笔记标题或内容" value="${escapeHtml(filter.search || '')}" data-modal-notes-search><button type="button" data-modal-search-apply>搜索</button></div><div class="notes-filter-section"><h4>笔记本（学科）</h4><div class="notes-filter-choices">${choice('subject','all','全部笔记本',filter.subject === 'all')}${subjects.map((value) => choice('subject',value,value,filter.subject === value)).join('')}</div></div><div class="notes-filter-section"><h4>类型</h4><div class="notes-filter-choices">${choice('type','all','全部类型',filter.type === 'all')}${types.map((value) => choice('type',value,typeLabels[value] || value,filter.type === value)).join('')}</div></div></div></div>`;
+  root.querySelector('.notes-more-actions')?.remove();
+  root.querySelector('.notes-filter-import')?.remove();
+  root.querySelector('.notes-filter-search')?.remove();
+  root.querySelectorAll('.notes-filter-section,.notes-filter-favorite').forEach((element) => element.classList.add('is-visible'));
+  const favoriteFilter = root.querySelector('.notes-filter-favorite');
+  const firstSection = root.querySelector('.notes-filter-section');
+  if (favoriteFilter && firstSection) firstSection.parentNode.insertBefore(favoriteFilter, firstSection);
+  root.querySelector('.notes-filter-close').onclick = closeModal;
+  root.querySelectorAll('[data-modal-filter-subject]').forEach((button) => { button.onclick = () => { App.notesFilter = { ...filter, subject:button.dataset.modalFilterSubject }; closeModal(); render(); }; });
+  root.querySelectorAll('[data-modal-filter-type]').forEach((button) => { button.onclick = () => { App.notesFilter = { ...filter, type:button.dataset.modalFilterType }; closeModal(); render(); }; });
+  const favorite = root.querySelector('[data-modal-filter-bookmarked]');
+  if (favorite) favorite.onclick = () => { App.notesFilter = { ...filter, bookmarked:!filter.bookmarked }; closeModal(); render(); };
+  root.querySelector('.notes-filter-overlay').onclick = (event) => { if (event.target === event.currentTarget) closeModal(); };
+  return true;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

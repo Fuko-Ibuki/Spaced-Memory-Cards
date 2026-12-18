@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesImport, bindNotesMoreMenu, bindNotesPageDrop, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, highlightNoteSearchMatch, openNotesSearchModal, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
+import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesImport, bindNotesMoreMenu, bindNotesPageDrop, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, highlightNoteSearchMatch, openNotesFilterModal, openNotesSearchModal, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -461,4 +461,20 @@ test('notes search dialog paints results and navigates to the selected article',
   assert.match(results.innerHTML,/snippet/);
   resultButton.onclick();
   assert.deepEqual(calls,[['focus'],['close'],['scroll',{top:150,behavior:'auto'}],['highlight','needle']]);
+});
+
+test('notes filter dialog updates subject and type choices and closes the overlay', () => {
+  const calls=[]; const section={classList:{add:(name)=>calls.push(['section-class',name])}};
+  const subject={dataset:{modalFilterSubject:'subject-a'}}; const type={dataset:{modalFilterType:'concept'}};
+  const close={}; const overlay={}; const app={notesFilter:{subject:'all',type:'all',bookmarked:false,search:''}};
+  const selectors={'.notes-filter-close':close,'[data-modal-filter-bookmarked]':null,'.notes-filter-overlay':overlay,'.notes-filter-section':section};
+  const root={innerHTML:'',querySelector:(selector)=>selectors[selector]||null,querySelectorAll:(selector)=>selector==='.notes-filter-section,.notes-filter-favorite'?[section]:selector==='[data-modal-filter-subject]'?[subject]:selector==='[data-modal-filter-type]'?[type]:[]};
+  assert.equal(openNotesFilterModal({root,App:app,subjects:['subject-a'],types:['concept'],typeLabels:{concept:'概念'},escapeHtml:String,closeModal:()=>calls.push(['close']),render:()=>calls.push(['render'])}),true);
+  assert.match(root.innerHTML,/subject-a/);
+  subject.onclick();
+  assert.equal(app.notesFilter.subject,'subject-a');
+  type.onclick();
+  assert.equal(app.notesFilter.type,'concept');
+  overlay.onclick({target:overlay,currentTarget:overlay});
+  assert.equal(calls.filter(([name])=>name==='close').length,3);
 });

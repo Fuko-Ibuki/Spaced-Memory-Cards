@@ -3989,21 +3989,10 @@ function openNotesSearchModal(){
   });
 }
 function openNotesFilterModal(subjects,types){
-  const root=document.getElementById('modal-root'); if(!root) return;
-  const filter=App.notesFilter||{subject:'all',type:'all',bookmarked:false,search:''};
-  const button=(kind,value,label,active)=>`<button type="button" class="notes-filter-choice${active?' active':''}" data-modal-filter-${kind}="${Utils.escapeHtml(value)}">${Utils.escapeHtml(label)}</button>`;
-  root.innerHTML=`<div class="modal-overlay notes-filter-overlay" id="modal-overlay"><div class="modal-box notes-filter-modal" role="dialog" aria-modal="true" aria-labelledby="notes-filter-title"><button type="button" class="notes-filter-close" aria-label="关闭">􀆄</button><h3 id="notes-filter-title">更多</h3><div class="notes-more-actions"><button type="button" data-modal-open-import>导入笔记</button><button type="button" data-modal-open-filter>筛选</button><button type="button" data-modal-open-search>搜索</button></div><button type="button" class="notes-filter-import" data-modal-import-notes>导入笔记</button><input class="hidden-input" type="file" multiple accept=".html,.htm,text/html" data-modal-notes-input><div class="notes-filter-search"><input type="search" placeholder="搜索笔记标题或内容" value="${Utils.escapeHtml(filter.search||'')}" data-modal-notes-search><button type="button" data-modal-search-apply>搜索</button></div><div class="notes-filter-section"><h4>笔记本（学科）</h4><div class="notes-filter-choices">${button('subject','all','全部笔记本',filter.subject==='all')}${subjects.map(value=>button('subject',value,value,filter.subject===value)).join('')}</div></div><div class="notes-filter-section"><h4>类型</h4><div class="notes-filter-choices">${button('type','all','全部类型',filter.type==='all')}${types.map(value=>button('type',value,NOTE_TYPE_LABELS[value]||value,filter.type===value)).join('')}</div></div></div></div>`;
-  root.querySelector('.notes-more-actions')?.remove(); root.querySelector('.notes-filter-import')?.remove(); root.querySelector('.notes-filter-search')?.remove(); root.querySelectorAll('.notes-filter-section,.notes-filter-favorite').forEach(el=>el.classList.add('is-visible')); const favoriteFilter=root.querySelector('.notes-filter-favorite'); const firstSection=root.querySelector('.notes-filter-section'); if(favoriteFilter&&firstSection) firstSection.parentNode.insertBefore(favoriteFilter,firstSection);
-  root.querySelector('.notes-filter-close').onclick=closeModal;
-  const filterOpen=root.querySelector('[data-modal-open-filter]'), searchOpen=root.querySelector('[data-modal-open-search]'); if(filterOpen) filterOpen.onclick=()=>{root.querySelectorAll('.notes-filter-section,.notes-filter-favorite').forEach(el=>el.classList.add('is-visible'));}; if(searchOpen) searchOpen.onclick=()=>{root.querySelector('.notes-filter-search').classList.add('is-visible');root.querySelector('[data-modal-notes-search]').focus();};
-  const searchInput=root.querySelector('[data-modal-notes-search]'); const searchApply=root.querySelector('[data-modal-search-apply]'); if(searchApply) searchApply.onclick=()=>{App.notesFilter={...filter,search:searchInput.value};closeModal();render();};
-  const importButton=root.querySelector('[data-modal-import-notes]'), importInput=root.querySelector('[data-modal-notes-input]');
-  const importOpen=root.querySelector('[data-modal-open-import]'); if(importOpen&&importInput) importOpen.onclick=()=>importInput.click();
-  if(importButton&&importInput){ importButton.onclick=()=>importInput.click(); importInput.onchange=event=>{const files=Array.from(event.target.files||[]); if(files.length){closeModal();Promise.all(files.map(handleNotesHtmlFile));} event.target.value='';}; }
-  root.querySelectorAll('[data-modal-filter-subject]').forEach(btn=>btn.onclick=()=>{App.notesFilter={...filter,subject:btn.dataset.modalFilterSubject};closeModal();render();});
-  root.querySelectorAll('[data-modal-filter-type]').forEach(btn=>btn.onclick=()=>{App.notesFilter={...filter,type:btn.dataset.modalFilterType};closeModal();render();});
-  const fav=root.querySelector('[data-modal-filter-bookmarked]'); if(fav) fav.onclick=()=>{App.notesFilter={...filter,bookmarked:!filter.bookmarked};closeModal();render();};
-  root.querySelector('.notes-filter-overlay').onclick=e=>{if(e.target===e.currentTarget) closeModal();};
+  return globalThis.SMC_NOTES?.openNotesFilterModal?.({
+    root:document.getElementById('modal-root'),App,subjects,types,typeLabels:NOTE_TYPE_LABELS,
+    escapeHtml:Utils.escapeHtml,closeModal,render
+  });
 }
 function bindNotesPageDrop(container){
   return globalThis.SMC_NOTES?.bindNotesPageDrop?.(container,{
