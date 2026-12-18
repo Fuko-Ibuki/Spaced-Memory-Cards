@@ -13,3 +13,12 @@ test('view registry supports registration, rendering, fallback, and unregister',
   assert.match(container.innerHTML, /unknown/);
   unregister(); assert.deepEqual(listViews(), []);
 });
+
+
+test('load view is a standalone module with contextual dependencies', async () => {
+  const { renderLoadView } = await import('../../src/ui/load-view.js');
+  assert.equal(typeof renderLoadView, 'function');
+  const source = await import('node:fs/promises').then((fs) => fs.readFile(new URL('../../src/ui/load-view.js', import.meta.url), 'utf8'));
+  assert.match(source, /export function renderLoadView/);
+  assert.match(source, /handleFiles\(e\.target\.files\)/);
+});

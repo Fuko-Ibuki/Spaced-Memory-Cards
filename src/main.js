@@ -16,6 +16,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const progress = await import('./core/progress.js');
   const viewRuntime = await import('./ui/view-runtime.js');
   const views = await import('./ui/views.js');
+  const loadView = await import('./ui/load-view.js');
   win.SMC_SRS = srs;
   win.SMC_GRADING = grading;
   win.SMC_STORAGE = storage;
@@ -25,6 +26,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   win.SMC_SESSION = session;
   win.SMC_CORE = { ...router, ...store, ...settings, ...progress, ...viewRuntime };
   win.SMC_VIEWS = views;
+  views.registerView('load', (container) => loadView.renderLoadView(container, win.SMC_VIEW_CONTEXT || {}));
   if (!doc.querySelector('script[data-smc-legacy]')) {
     const script = doc.createElement('script');
     script.dataset.smcLegacy = 'true';

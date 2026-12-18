@@ -803,6 +803,7 @@ const initialAppState = {
   notesFilter:{subject:'all',type:'all',bookmarked:false,search:''}
 };
 const App = globalThis.SMC_CORE?.createStateBridge ? globalThis.SMC_CORE.createStateBridge(initialAppState) : initialAppState;
+if(globalThis.SMC_VIEWS) globalThis.SMC_VIEW_CONTEXT={App,Utils,handleFiles,loadDeckFromRaw,selectLocalDeck,DEMO_DECK_RAW};
 
 const legacyRouteNames=['load','setup','quiz','grading','report','stats','notes','settings','record','browse'];
 const legacyRouter=globalThis.SMC_CORE?.createRouter ? globalThis.SMC_CORE.createRouter({window,routes:Object.fromEntries(legacyRouteNames.map(name=>[name,{mount:()=>({destroy(){}})}])),onNotFound:()=>{}}) : null;
@@ -1530,7 +1531,10 @@ function bumpStreakPill(){
    §9. 视图：加载题库
    ============================================================ */
 function renderLoadView(container){
-  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderLoadView",container)) return;
+  if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render('load',container)) return;
+  renderLoadViewLegacy(container);
+}
+function renderLoadViewLegacy(container){
   const localDeckHtml = App.localDecks && App.localDecks.length ? `
       <div class="local-deck-panel">
         <div class="local-deck-title">同目录题库</div>
@@ -5387,4 +5391,5 @@ async function initApp(){
   }
   requestAnimationFrame(()=>document.body.classList.remove('no-initial-view-transition'));
 }
+if(globalThis.SMC_VIEWS) globalThis.SMC_VIEW_CONTEXT={App,Utils,handleFiles,loadDeckFromRaw,selectLocalDeck,DEMO_DECK_RAW};
 initApp();
