@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aggregateByType } from '../../src/domain/progress/statistics.js';
+import { recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
   const order = ['singleChoice','essay','reading'];
@@ -17,4 +18,11 @@ test('statistics aggregate scores by configured type and omit types without poss
 
 test('statistics tolerate missing or malformed per-type values', () => {
   assert.deepEqual(aggregateByType([{byType:{singleChoice:{score:'2',maxScore:0}}},{}],['singleChoice']),[]);
+});
+
+test('streak rebuild sorts unique dates and resets only when the last day is stale', () => {
+  const sessions = [{startedAt:'2026-12-17'}, {startedAt:'2026-12-15'}, {startedAt:'2026-12-16'}, {startedAt:'2026-12-16'}];
+  const dateKey = (value) => value;
+  assert.deepEqual(recomputeStreakFromSessions(sessions,{dateKey,today:'2026-12-18',yesterday:'2026-12-17'}),{current:3,longest:3,lastDate:'2026-12-17'});
+  assert.deepEqual(recomputeStreakFromSessions(sessions,{dateKey,today:'2026-12-20',yesterday:'2026-12-19'}),{current:0,longest:3,lastDate:'2026-12-17'});
 });

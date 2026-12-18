@@ -4083,20 +4083,9 @@ async function exportAllData(){
   toast('数据已导出', {icon:'⬇️'});
 }
 function recomputeStreakFromSessions(sessions){
-  const days = [...new Set(sessions.map(s=>Utils.todayStr(s.endedAt||s.startedAt)))].sort();
-  let current=0, longest=0, prev=null;
-  days.forEach(d=>{
-    if (prev){
-      const diffDays = Math.round((new Date(d)-new Date(prev))/86400000);
-      current = diffDays===1 ? current+1 : 1;
-    } else current = 1;
-    longest = Math.max(longest, current);
-    prev = d;
-  });
-  const today = Utils.todayStr(), yesterday = Utils.todayStr(Date.now()-86400000);
-  const lastDay = days[days.length-1]||null;
-  if (lastDay!==today && lastDay!==yesterday) current = 0;
-  return { current, longest, lastDate:lastDay };
+  return globalThis.SMC_PROGRESS?.recomputeStreakFromSessions?.(sessions,{
+    dateKey:(timestamp)=>Utils.todayStr(timestamp),today:Utils.todayStr(),yesterday:Utils.todayStr(Date.now()-86400000)
+  }) || { current:0,longest:0,lastDate:null };
 }
 function rebuildProgressDerivedState(){
   const sessions = App.progress.sessions || [];
