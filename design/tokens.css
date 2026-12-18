@@ -1,0 +1,236 @@
+/* ==========================================================================
+   Spaced Memory Cards — design tokens v1            (design/tokens.css)
+   --------------------------------------------------------------------------
+   * 单一事实来源：颜色 / 字体 / 间距 / 圆角 / 阴影 / 层级 / 动效 / 断点。
+   * 组件只允许使用【语义 token】（--fg-* --surface-* --accent-* …），
+     禁止直接使用 --p-* 原色，禁止在组件里写裸 hex / rgba / 字面量 px 间距。
+   * 主题：:root = 亮色；:root[data-theme="dark"] = 暗色。
+     data-theme 由 boot.js 在首帧前根据「用户设置 → 系统偏好」写入，永远存在。
+   * 校验：node design/check-design.mjs   （全部文字/控件配对 ≥ WCAG AA；亮/暗主题对称；断点一致）
+   ========================================================================== */
+@layer reset, tokens, base, layout, components, views, utilities;
+
+@layer tokens {
+
+/* ---------- 1. 原色（私有，仅本文件引用） ------------------------------- */
+:root {
+  --p-green-050:#e8f5eb; --p-green-300:#8ff0a4; --p-green-400:#58c46e; --p-green-500:#3dae5a;
+  --p-green-600:#237f3c; --p-green-700:#1f7a38; --p-green-800:#155d2a; --p-green-900:#0b2514;
+  --p-red-050:#fce9e8;   --p-red-300:#ff9494;   --p-red-400:#ef5b5b;   --p-red-500:#e2483f;   --p-red-700:#b83128; --p-red-900:#1a0505;
+  --p-blue-050:#e8f2fa;  --p-blue-300:#8ecbf1;  --p-blue-400:#4fa6e0;  --p-blue-500:#3f8fd6;  --p-blue-700:#2a6ba8;
+  --p-gold-300:#ffc93c;  --p-gold-500:#f0a500;  --p-gold-700:#8a5a00;  --p-gold-900:#3a2a02;
+}
+
+/* ---------- 2. 语义颜色 · 亮色（默认） ---------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* surface：由低到高 page < 1 < 2 < 3(hover)；paper 为闪卡/题面纸张 */
+  --surface-page:#f7f8f2;  --surface-1:#ffffff;  --surface-2:#eef2ea;  --surface-3:#e2e9dd;
+  --surface-paper:#ffffff; --surface-paper-alt:#f4f0e6;
+
+  /* line：subtle=分隔线(装饰)  default=卡片边  control=输入框/复选框轮廓(≥3:1) */
+  --line-subtle:#e8eee3; --line-default:#dde5d7; --line-control:#7d8775; --line-paper:#e6e0cf;
+
+  /* 文字：fg=界面文字；ink=纸张(题面/笔记正文)文字。fg-3/ink-3 已满足 4.5:1 */
+  --fg-1:#212b22;  --fg-2:#57624f;  --fg-3:#667060;
+  --ink-1:#26201a; --ink-2:#6c6250; --ink-3:#72674f;
+
+  /* 强调色：solid=按钮底(配 on-solid) text=文字/链接 fill=装饰填充(不得承载文字) */
+  --accent-solid:#237f3c; --accent-solid-hover:#1f7a38; --accent-on-solid:#ffffff;
+  --accent-edge:#155d2a;  --accent-text:#1f7a38;        --accent-fill:#3dae5a;
+  --accent-tint:#e8f5eb;  --accent-glow:rgba(61,174,90,.20);
+  --ambient-glow:rgba(240,165,0,.12);
+  --surface-lift-1:rgba(255,255,255,.50); --surface-lift-2:rgba(255,255,255,.75);   /* 叠在彩色面上的提亮层 */
+
+  /* 状态色：text(配 tint 或页面底) / fill(图形、描边、图标底) / tint(浅底) */
+  --success-text:#1f7a38; --success-fill:#3dae5a; --success-tint:#e8f5eb;
+  --danger-text:#b83128;  --danger-solid:#b83128; --danger-on-solid:#ffffff; --danger-fill:#e2483f; --danger-tint:#fce9e8;
+  --info-text:#2a6ba8;    --info-fill:#3f8fd6;    --info-tint:#e8f2fa;
+  --gold-text:#8a5a00;    --gold-fill:#f0a500;    --gold-on-fill:#3a2a02; --gold-tint:#fdf1d6;
+
+  --focus-ring:#1f7a38;
+  --scrim:rgba(20,24,18,.45);
+
+  --shadow-1:0 1px 2px rgba(38,32,20,.10), 0 1px 1px rgba(38,32,20,.06);
+  --shadow-2:0 10px 26px -10px rgba(38,32,20,.18);
+  --shadow-3:0 20px 50px -18px rgba(38,32,20,.22), 0 2px 8px rgba(38,32,20,.10);
+  --shadow-glow:0 0 0 1px rgba(240,165,0,.14), 0 16px 50px -12px rgba(240,165,0,.18);
+  --shadow-press:0 4px 0 var(--accent-edge);
+}
+
+/* ---------- 3. 语义颜色 · 暗色 ------------------------------------------ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-page:#12161b;  --surface-1:#1a2029;  --surface-2:#212832;  --surface-3:#2a323d;
+  --surface-paper:#20262e; --surface-paper-alt:#272e37;
+
+  --line-subtle:#242b34; --line-default:#2e3640; --line-control:#6b7782; --line-paper:#414b57;
+
+  --fg-1:#eef1f3;  --fg-2:#a7afb8;  --fg-3:#8b95a0;
+  --ink-1:#eef1f3; --ink-2:#b8c0c9; --ink-3:#929ca7;
+
+  --accent-solid:#58c46e; --accent-solid-hover:#4bb862; --accent-on-solid:#0b2514;
+  --accent-edge:#2f8f45;  --accent-text:#58c46e;        --accent-fill:#58c46e;
+  --accent-tint:#243a34;  --accent-glow:rgba(88,196,110,.30);
+  --ambient-glow:rgba(255,201,60,.16);
+  --surface-lift-1:rgba(255,255,255,.07); --surface-lift-2:rgba(255,255,255,.13);
+
+  --success-text:#8ff0a4; --success-fill:#58c46e; --success-tint:#253e35;
+  --danger-text:#ff9494;  --danger-solid:#ef5b5b; --danger-on-solid:#1a0505; --danger-fill:#ef5b5b; --danger-tint:#402b32;
+  --info-text:#8ecbf1;    --info-fill:#4fa6e0;    --info-tint:#24384a;
+  --gold-text:#ffc93c;    --gold-fill:#ffc93c;    --gold-on-fill:#3a2a02; --gold-tint:#3f3b2c;
+
+  --focus-ring:#8ff0a4;
+  --scrim:rgba(0,0,0,.60);
+
+  --shadow-1:0 1px 2px rgba(0,0,0,.40), 0 1px 1px rgba(0,0,0,.30);
+  --shadow-2:0 10px 30px -8px rgba(0,0,0,.45);
+  --shadow-3:0 20px 60px -15px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35);
+  --shadow-glow:0 0 0 1px rgba(255,201,60,.16), 0 20px 70px -10px rgba(255,201,60,.22);
+}
+
+/* 高对比偏好：把装饰线提升到控件线 */
+@media (prefers-contrast: more) {
+  :root { --line-subtle:var(--line-control); --line-default:var(--line-control); }
+}
+
+/* ---------- 4. 间距（4px 栅格；rem，随用户字号设置缩放） ----------------- */
+:root {
+  --space-hair:2px;                       /* 仅用于光学微调(1~2px 对齐)，禁止用于布局 */
+  --space-1:.25rem; --space-2:.5rem;  --space-3:.75rem; --space-4:1rem;
+  --space-5:1.25rem; --space-6:1.5rem; --space-8:2rem;  --space-10:2.5rem;
+  --space-12:3rem;  --space-16:4rem;  --space-20:5rem;
+}
+
+/* ---------- 5. 字体与字阶（rem；最小 12px；行高全部落在 4px 栅格） -------- */
+:root {
+  --font-sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+  --font-serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","Noto Serif SC",STSong,SimSun,Georgia,serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --font-math:"KaTeX_Main","Latin Modern Math","STIX Two Math",serif;
+  --font-ui:var(--font-sans);        /* 界面 */
+  --font-content:var(--font-serif);  /* 题面 / 笔记正文（可由设置切换） */
+
+  --fs-1:.75rem;  --lh-1:1rem;       /* 12/16  徽标、说明、表头 */
+  --fs-2:.875rem; --lh-2:1.25rem;    /* 14/20  界面默认、次要正文 */
+  --fs-3:1rem;    --lh-3:1.5rem;     /* 16/24  正文、输入框(防 iOS 聚焦缩放) */
+  --fs-4:1.125rem;--lh-4:1.75rem;    /* 18/28  题干、笔记正文、H4 */
+  --fs-5:1.25rem; --lh-5:1.75rem;    /* 20/28  H3 */
+  --fs-6:1.5rem;  --lh-6:2rem;       /* 24/32  H2 */
+  --fs-7:1.875rem;--lh-7:2.25rem;    /* 30/36  H1 */
+  --fs-8:2.5rem;  --lh-8:3rem;       /* 40/48  分数/大数字 */
+  --lh-reading:1.75;                 /* 中文长文行高 */
+
+  --fw-regular:400; --fw-medium:500; --fw-semibold:600; --fw-bold:700;
+}
+html[data-font-family="serif"] { --font-ui:var(--font-serif); --font-content:var(--font-serif); }
+html[data-font-family="sans"]  { --font-ui:var(--font-sans);  --font-content:var(--font-sans); }
+/* data-font-size 只缩放根字号：small=92.5% / default=100% / large=112.5%（见 foundation.css） */
+
+/* ---------- 6. 形状 / 控件尺寸 / 图标 ----------------------------------- */
+:root {
+  --radius-1:.25rem; --radius-2:.5rem; --radius-3:.75rem; --radius-4:1rem; --radius-5:1.5rem; --radius-pill:999px;
+  --radius-chip:var(--radius-2);     /* 标签、徽标 */
+  --radius-control:var(--radius-3);  /* 按钮、输入框 */
+  --radius-card:var(--radius-5);     /* 卡片、弹窗 */
+  --radius-inset:var(--radius-4);    /* 卡片内的次级面板 */
+
+  --control-sm:2rem; --control-md:2.5rem; --control-lg:3rem;
+  --hit-min:2.75rem;                 /* 44px：触控热区下限（视觉可小，热区不可小） */
+  --icon-sm:1rem; --icon-md:1.25rem; --icon-lg:1.5rem; --icon-xl:2rem; --icon-stroke:1.75;
+
+  --focus-ring-width:2px; --focus-ring-offset:2px;
+  --opacity-disabled:.45;
+}
+
+/* ---------- 7. 层级（唯一允许的 z-index 取值） --------------------------- */
+:root {
+  --z-base:0; --z-raised:10; --z-sticky:100; --z-nav:200; --z-dropdown:300;
+  --z-overlay:400; --z-modal:500; --z-toast:600; --z-tooltip:700;
+}
+
+/* ---------- 8. 动效 ------------------------------------------------------ */
+:root {
+  --dur-1:100ms;   /* 微交互：hover / press / 复选 */
+  --dur-2:160ms;   /* 状态变化：颜色、透明度、开关 */
+  --dur-3:240ms;   /* 标准进出场：下拉、toast、弹窗、视图切换 */
+  --dur-4:360ms;   /* 大面积变化：卡片翻转、面板展开、正误反馈 */
+  --dur-5:520ms;   /* 强调：分数计数、连续天数、完成庆祝 */
+  --ease-out:cubic-bezier(.22,.9,.32,1);     /* 进入、展开（默认） */
+  --ease-in:cubic-bezier(.4,0,1,1);          /* 退出、收起 */
+  --ease-in-out:cubic-bezier(.65,0,.35,1);   /* 位移、翻转 */
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);/* 仅限庆祝/正确反馈，一屏最多一处 */
+  --dist-1:4px; --dist-2:8px; --dist-3:16px; /* 位移幅度；乘以 --move-scale */
+  --move-scale:1;                            /* 1=正常；0=无位移（减弱动效） */
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) {
+    --move-scale:0; --dur-3:120ms; --dur-4:120ms; --dur-5:120ms; --ease-spring:var(--ease-out);
+  }
+}
+:root[data-motion="reduced"] {
+  --move-scale:0; --dur-3:120ms; --dur-4:120ms; --dur-5:120ms; --ease-spring:var(--ease-out);
+}
+
+/* ---------- 9. 断点与布局栅格 -------------------------------------------- */
+/* 断点（mobile-first，只用 min-width）。CSS 媒体查询不能引用变量，
+   所以字面量必须与下面三个值一致——tools/check-tokens.mjs 会校验；
+   JS 通过 getComputedStyle(document.documentElement).getPropertyValue('--bp-…') 读取。 */
+:root {
+  --bp-medium:640px; --bp-expanded:1024px; --bp-wide:1440px;
+
+  --grid-cols:4;  --grid-gap:var(--space-3); --page-gutter:var(--space-4);   /* compact  <640  */
+  --container-reading:45rem;   /* 720  阅读：笔记正文、题面 */
+  --container-app:55rem;       /* 880  应用：设置、统计、学习设置 */
+  --container-wide:75rem;      /* 1200 双栏：笔记(目录+正文)、整卷浏览 */
+  --sidebar-w:17.5rem;         /* 280 */
+  --nav-h:3.5rem; --tabbar-h:3.5rem;
+  --safe-top:env(safe-area-inset-top,0px);    --safe-bottom:env(safe-area-inset-bottom,0px);
+  --safe-left:env(safe-area-inset-left,0px);  --safe-right:env(safe-area-inset-right,0px);
+}
+@media (min-width:640px)  { :root { --grid-cols:8;  --grid-gap:var(--space-4); --page-gutter:var(--space-6); } }   /* medium   */
+@media (min-width:1024px) { :root { --grid-cols:12; --grid-gap:var(--space-6); --page-gutter:var(--space-8); } }   /* expanded */
+@media (min-width:1440px) { :root { --page-gutter:var(--space-10); } }                                              /* wide     */
+
+/* ---------- 10. 旧变量别名（迁移期专用；T2.3 完成后整段删除） ------------- */
+/* 目的：1) 旧样式不改一行就能吃到新主题与 AA 配色；2) 修复 6 个“用了但未定义”的变量。 */
+:root {
+  --bg:var(--surface-page); --bg-elevated:var(--surface-1); --bg-soft:var(--surface-2); --bg-hover:var(--surface-3);
+  --border:var(--line-default); --border-soft:var(--line-subtle);
+  --paper:var(--surface-paper); --paper-alt:var(--surface-paper-alt); --paper-line:var(--line-paper);
+  --ink:var(--ink-1); --ink-soft:var(--ink-2); --ink-faint:var(--ink-3);
+  --text:var(--fg-1); --text-soft:var(--fg-2); --text-faint:var(--fg-3);
+  --accent:var(--accent-solid);            /* 旧 --accent 同时被当文字色和底色用：统一映射到可过 AA 的 solid */
+  --accent-strong:var(--accent-solid-hover); --accent-shade:var(--accent-edge);   /* shade = 按钮底部深边，保持旧语义 */
+  --accent-ink:var(--accent-on-solid);
+  --accent-bg:var(--accent-tint);          /* 旧代码使用但从未定义 */
+  --on-accent:var(--accent-on-solid);      /* 同上 */
+  --shadow-soft:var(--shadow-1);           /* 同上 */
+  --success-ink:var(--success-text);       /* 同上 */
+  --success:var(--success-fill); --success-bg:var(--success-tint); --success-strong:var(--success-text);
+  --danger:var(--danger-fill);   --danger-bg:var(--danger-tint);   --danger-strong:var(--danger-text);
+  --info:var(--info-fill);       --info-bg:var(--info-tint);       --info-strong:var(--info-text);
+  --gold:var(--gold-fill);       --gold-bg:var(--gold-tint);       --gold-ink:var(--gold-on-fill);
+  --shadow-card:var(--shadow-3); --shadow-pop:var(--shadow-2);
+  --radius-sm:var(--radius-3); --radius-md:var(--radius-4); --radius-lg:var(--radius-5);
+  --ease:var(--ease-out); --dur-fast:var(--dur-2); --dur:var(--dur-3); --dur-slow:var(--dur-5);
+  --font-size-ui-xs:var(--fs-1); --font-size-ui-sm:var(--fs-1); --font-size-ui-md:var(--fs-2);
+  --font-size-ui-lg:var(--fs-2); --font-size-ui-xl:var(--fs-3);
+  --font-size-content-sm:var(--fs-2); --font-size-content-md:var(--fs-3); --font-size-content-lg:var(--fs-5);
+  --font-global:var(--font-ui); --font-display:var(--font-ui); --font-body:var(--font-ui);
+  --color-type-primary:var(--fg-1); --color-content-primary:var(--ink-1); --color-content-secondary:var(--ink-2);
+  --font-weight-light:var(--fw-regular); --font-weight-regular:var(--fw-regular); --font-weight-medium:var(--fw-medium);
+  --font-weight-semibold:var(--fw-semibold); --font-weight-bold:var(--fw-bold); --font-weight-heavy:800;
+  --weight-ui-body:var(--fw-regular); --weight-ui-label:var(--fw-medium); --weight-ui-heading:var(--fw-semibold);
+  --weight-ui-emphasis:var(--fw-bold); --weight-ui-status:800;
+  --weight-content-body:var(--fw-regular); --weight-content-emphasis:var(--fw-semibold); --weight-content-strong:var(--fw-bold);
+  --weight-number:var(--fw-medium); --weight-number-emphasis:var(--fw-semibold);
+  --font-num:var(--font-ui);        /* Minion 数字字体废弃，数字用 .num { tabular-nums } */
+  --font-symbol:var(--font-ui);     /* SF Pro 符号层废弃，符号一律换 SVG 图标（见 T2.8） */
+  --emoji-font:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",emoji,sans-serif;   /* 不再随包分发 Apple Color Emoji 字体文件 */
+  --font-size-sample:1.375rem;      /* 旧 22px；small/large 由根字号自动缩放 */
+}
+
+} /* @layer tokens */

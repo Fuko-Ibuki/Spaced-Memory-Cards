@@ -1,0 +1,13 @@
+# Local/editor metadata
+.DS_Store
+
+# Reference snapshots and design-source material excluded from publication
+/baseline/
+/Claude_前端重构与设计规范/
+/conversion_artifacts/
+/font/
+
+# Source font containers; runtime webfonts live under fonts/ as WOFF assets
+/fonts/**/*.ttf
+/fonts/**/*.otf
+/fonts/**/*.woff2
