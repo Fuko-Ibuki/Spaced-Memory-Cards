@@ -3859,33 +3859,19 @@ function notesCalendarModal(container,days,monthKey,readingKey=''){
 
 function renderNotesViewLegacy(container){
   if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("renderNotesView",container)) return;
-  container.className='view-pad';
+  const module=globalThis.SMC_NOTES?.renderNotesView;
+  if(!module) return;
+  return module(container,{
+    App,Utils,buildNotesPageModel:globalThis.SMC_NOTES.buildNotesPageModel,
+    isArticleLinked:isNoteArticleLinked,noteTocTitle,noteBookmarkIcon,noteTagHtml,bindNotesImport,
+    bindAfterRender:(target,model)=>bindRenderedNotesPage(target,model),
+    bindEmptyAfterRender:bindEmptyNotesPage
+  });
+}
+function bindEmptyNotesPage(container){ bindNotesPageDrop(container); }
+function bindRenderedNotesPage(container,pageModel){
   const pack=App.notesPackage;
-  if (!pack){
-    container.innerHTML=`<div class="center-col" style="min-height:72vh;"><div class="dropzone" id="notes-dropzone" tabindex="0"><div class="dz-icon">🗒️</div><h3>拖拽笔记文件到这里</h3><p>支持结构化 .html / .htm 与应用导出的笔记 .zip<br>将按 main h1、section.sec、article.kp 与 .md 结构导入笔记<br>包内脚本和样式不会执行，内容将套用本地界面</p><button class="btn btn-primary" id="pick-notes-file-btn" type="button">选择文件</button><input type="file" id="notes-file-input" class="hidden-input" multiple accept=".html,.htm,.zip,text/html,application/zip"><div class="dz-hint">或直接将文件拖入此区域</div></div><details class="format-guide notes-format-guide"><summary><h4>笔记数据格式</h4></summary><div class="format-guide-body"><p>推荐使用 <code>main h1</code> 作为标题，使用 <code>section.sec</code> 表示小节，使用 <code>article.kp</code> 表示知识点；知识点正文放在 <code>.md</code>，来源信息放在 <code>.src</code>。</p><div class="format-item"><b>示例结构</b><span><code>&lt;main&gt; &lt;h1&gt;标题&lt;/h1&gt; &lt;section class="sec"&gt;...&lt;article class="kp"&gt;&lt;div class="md"&gt;正文&lt;/div&gt;&lt;/article&gt;&lt;/section&gt; &lt;/main&gt;</code></span></div></div></details></div>`;
-    bindNotesImport(container); return;
-  }
-  let toc='';
-  const pageModel=globalThis.SMC_NOTES?.buildNotesPageModel?.(pack,App) || {};
-  const {notesFilter,sourceFilter,noteSources,subjects,types,selectedTypes,query}=pageModel;
-  /*
-   * 暂时注释：笔记页面筛选逻辑。
-   * 恢复筛选时，将下方全量 sections 替换回原来的 subject/type/bookmarked/search 条件。
-   */
-  const tocFavoritesOnly=pageModel.favoritesOnly;
-  const filteredSections=pageModel.filteredSections || (pack.sections||[]);
-  const visibleTocGroups=pageModel.visibleTocGroups || [];
-  toc=globalThis.SMC_NOTES?.renderNotesToc?.(visibleTocGroups,{escapeHtml:Utils.escapeHtml,formatTitle:noteTocTitle,bookmarkIcon:noteBookmarkIcon,bookmarks:App.notesBookmarks}) || '';
-  const content=globalThis.SMC_NOTES?.renderNotesSections?.(filteredSections,{escapeHtml:Utils.escapeHtml,isArticleLinked:isNoteArticleLinked,noteTag:noteTagHtml,bookmarkIcon:noteBookmarkIcon,bookmarks:App.notesBookmarks}) || '';
-  const tocCollapsed=pageModel.tocCollapsed;
-  const documentTitle=visibleTocGroups[0]?.title || pack.title;
-  const chapterArticles=filteredSections.flatMap(section=>section.articles||[]);
-  const hasSectionTest=chapterArticles.some(article=>article.testConfig && isNoteArticleLinked(article));
-  const chapterTestArticle=hasSectionTest ? null : chapterArticles.find(isNoteArticleLinked);
-  container.innerHTML=globalThis.SMC_NOTES?.renderNotesPage?.({
-    subject:pack.subject||'', toc, content, documentTitle, tocCollapsed, favoritesOnly:tocFavoritesOnly,
-    chapterTestId:chapterTestArticle?.id||''
-  },{escapeHtml:Utils.escapeHtml,bookmarkIcon:noteBookmarkIcon}) || '';
+  const {notesFilter,sourceFilter,noteSources,types,selectedTypes}=pageModel;
   App.notesBackToTopAbort?.abort();
   App.notesBackToTopAbort=globalThis.SMC_NOTES?.bindNotesBackToTop?.(container,{window}) || null;
   container.querySelectorAll('.note-rich').forEach(bindNoteMathPunctuation);

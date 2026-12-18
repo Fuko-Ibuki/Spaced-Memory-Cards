@@ -51,3 +51,22 @@ test('notes view delegates rendering to the injected legacy adapter', () => {
   renderNotesView(root, { renderLegacyNotesView:(container)=>{ received=container; } });
   assert.equal(received,root);
 });
+
+test('notes view composes a package page from its view model and binds afterward', () => {
+  const root = { innerHTML:'', className:'' };
+  const section = { id:'s1', title:'第一节', articles:[{ id:'a1', title:'知识点', body:'内容', type:'concept' }] };
+  const model = { filteredSections:[section], visibleTocGroups:[{ title:'第一章', sections:[section] }], tocCollapsed:false, favoritesOnly:false };
+  let bound;
+  renderNotesView(root, {
+    App:{ notesPackage:{ subject:'数学', title:'笔记', sections:[section] }, notesBookmarks:new Set() },
+    Utils:{ escapeHtml:(value)=>String(value).replaceAll('<','&lt;') },
+    buildNotesPageModel:()=>model,
+    isArticleLinked:()=>false, noteTocTitle:String, noteBookmarkIcon:()=>'<i/>', noteTagHtml:()=>'',
+    bindAfterRender:(container, received)=>{ bound={container,received}; },
+  });
+  assert.match(root.innerHTML,/notes-shell/);
+  assert.match(root.innerHTML,/第一章/);
+  assert.match(root.innerHTML,/知识点/);
+  assert.equal(bound.container,root);
+  assert.equal(bound.received,model);
+});
