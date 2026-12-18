@@ -3973,9 +3973,8 @@ function renderNotesViewLegacy(container){
   });
   container.querySelectorAll('[data-note-bookmark]').forEach(bindNotesBookmarkControl);
   container.querySelectorAll('[data-note-test]').forEach(btn=>btn.onclick=event=>{ event.preventDefault(); event.stopPropagation(); startNoteTest(btn.dataset.noteTest); });
-  container.querySelectorAll('[data-note-target]').forEach(link=>link.onclick=(event)=>{ event.preventDefault(); event.stopPropagation(); clearPendingNotesTocBookmarks(); const target=document.getElementById(link.dataset.noteTarget); if(target) window.scrollTo({top:Math.max(0, target.getBoundingClientRect().top + window.scrollY - 90), behavior:'auto'}); });
-  const tocTargets=[...container.querySelectorAll('.note-card')], tocLinks=[...container.querySelectorAll('[data-note-target]')];
-  if (window.IntersectionObserver && tocTargets.length){ const observer=new IntersectionObserver(entries=>{ entries.filter(entry=>entry.isIntersecting).forEach(entry=>{ const id=entry.target.id; tocLinks.forEach(link=>link.classList.remove('active')); const activeLink=tocLinks.find(link=>link.dataset.noteTarget===id); if(activeLink){ activeLink.classList.add('active'); const tocBox=container.querySelector('.notes-toc-body'); if(tocBox){ const linkRect=activeLink.getBoundingClientRect(), boxRect=tocBox.getBoundingClientRect(); if(linkRect.top<boxRect.top) tocBox.scrollTop-=boxRect.top-linkRect.top+8; else if(linkRect.bottom>boxRect.bottom) tocBox.scrollTop+=linkRect.bottom-boxRect.bottom+8; } } }); },{rootMargin:'-18% 0px -68% 0px',threshold:0}); tocTargets.forEach(target=>observer.observe(target)); }
+  App.notesTocObserver?.disconnect?.();
+  App.notesTocObserver=globalThis.SMC_NOTES?.bindNotesTocNavigation?.(container,{window,document,beforeNavigate:clearPendingNotesTocBookmarks}) || null;
   restoreNotesScrollPosition();
   requestAnimationFrame(updateNotesHeadingClearance);
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -225,4 +225,25 @@ test('notes TOC controls persist expansion and favorite state and collapse after
   assert.equal(app.notesTocReturnY,240);
   assert.equal(classes.toc.has('collapsed'),true);
   assert.deepEqual(calls.at(-1),['collapsed',true]);
+});
+
+test('notes TOC navigation scrolls to targets and observes the active article', () => {
+  const calls=[]; const activeClasses=new Map(); const observed=[];
+  const target={getBoundingClientRect:()=>({top:300})};
+  const card={id:'note-x'};
+  const link={dataset:{noteTarget:'note-x'},classList:{add:(name)=>activeClasses.set(name,true),remove:(name)=>activeClasses.set(name,false)},onclick:null,getBoundingClientRect:()=>({top:140,bottom:160})};
+  const body={scrollTop:0,getBoundingClientRect:()=>({top:100,bottom:150})};
+  class Observer { constructor(callback,options){this.callback=callback;this.options=options;} observe(value){observed.push(value);} disconnect(){this.disconnected=true;} }
+  const container={querySelectorAll:(selector)=>selector==='[data-note-target]'?[link]:[card],querySelector:()=>body};
+  const window={scrollY:50,IntersectionObserver:Observer,scrollTo:(value)=>calls.push(['scroll',value])};
+  const document={getElementById:(id)=>id==='note-x'?target:null};
+  const beforeNavigate=()=>calls.push(['before']);
+  const observer=bindNotesTocNavigation(container,{window,document,beforeNavigate});
+  link.onclick({preventDefault(){},stopPropagation(){}});
+  assert.deepEqual(calls,[['before'],['scroll',{top:260,behavior:'auto'}]]);
+  assert.deepEqual(observed,[card]);
+  assert.equal(observer.options.rootMargin,'-18% 0px -68% 0px');
+  observer.callback([{target:card,isIntersecting:true}]);
+  assert.equal(activeClasses.get('active'),true);
+  assert.equal(body.scrollTop,18);
 });

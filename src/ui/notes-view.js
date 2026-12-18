@@ -158,6 +158,37 @@ export function bindNotesTocControls(container, { App, Store, collapsedKey, favo
   return { collapseMobile };
 }
 
+/** Navigate directory links and synchronize the active card with the visible TOC. */
+export function bindNotesTocNavigation(container, { window = globalThis.window, document = globalThis.document, IntersectionObserverClass = window?.IntersectionObserver, beforeNavigate = () => {} } = {}) {
+  const links = [...container.querySelectorAll('[data-note-target]')];
+  links.forEach((link) => { link.onclick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    beforeNavigate();
+    const target = document.getElementById(link.dataset.noteTarget);
+    if (target) window.scrollTo({ top:Math.max(0, target.getBoundingClientRect().top + window.scrollY - 90), behavior:'auto' });
+  }; });
+  const cards = [...container.querySelectorAll('.note-card')];
+  if (!IntersectionObserverClass || !cards.length) return null;
+  const linksByTarget = new Map(links.map((link) => [link.dataset.noteTarget, link]));
+  const tocBody = container.querySelector('.notes-toc-body');
+  const observer = new IntersectionObserverClass((entries) => {
+    entries.filter((entry) => entry.isIntersecting).forEach((entry) => {
+      links.forEach((link) => link.classList.remove('active'));
+      const active = linksByTarget.get(entry.target.id);
+      if (!active) return;
+      active.classList.add('active');
+      if (!tocBody) return;
+      const linkRect = active.getBoundingClientRect();
+      const bodyRect = tocBody.getBoundingClientRect();
+      if (linkRect.top < bodyRect.top) tocBody.scrollTop -= bodyRect.top - linkRect.top + 8;
+      else if (linkRect.bottom > bodyRect.bottom) tocBody.scrollTop += linkRect.bottom - bodyRect.bottom + 8;
+    });
+  }, { rootMargin:'-18% 0px -68% 0px', threshold:0 });
+  cards.forEach((card) => observer.observe(card));
+  return observer;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];
