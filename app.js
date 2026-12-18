@@ -2418,16 +2418,11 @@ function resultStatus(r){
   if (typeof r.pct==='number') return r.pct>=80 ? 'ok' : (r.pct>=50 ? 'mid' : 'no');
   return r.isCorrect ? 'ok' : 'no';
 }
-function recordResult(card, gradeInfo){
-  const sess = App.session;
-  const already = sess.results.find(r=>r.uid===card.uid);
-  if (already){
-    Object.assign(already, gradeInfo, { graded:true });
-    return already;
-  }
-  const entry = Object.assign({ uid:card.uid, type:card.type, chapter:card.chapter||'', question:card.question, graded:true }, gradeInfo);
-  sess.results.push(entry);
-  return entry;
+function recordResult(card,gradeInfo){
+  const session=App.session;
+  if(globalThis.SMC_SESSION?.appendResult) return globalThis.SMC_SESSION.appendResult(session,card,gradeInfo);
+  const existing=session.results.find(item=>item.uid===card.uid); if(existing){Object.assign(existing,gradeInfo,{graded:true});return existing;}
+  const result={uid:card.uid,type:card.type,chapter:card.chapter||'',question:card.question,graded:true,...gradeInfo}; session.results.push(result); return result;
 }
 function recordPendingSubjective(card, userText){
   const existing = App.session.results.find(r=>r.uid===card.uid);
@@ -2577,29 +2572,18 @@ function clearPendingCompletion(sess){
   sess.pendingCompletion = null;
 }
 function completeCurrentCard(opts){
-  opts = opts || {};
-  const sess = App.session;
-  if (!sess || sess.transitionLocked) return;
-  sess.transitionLocked = true;
-  const currentCard = sess.queue[0];
-  saveCurrentDraftAnswer(sess, currentCard);
-  const card = sess.queue.shift();
-  clearPendingCompletion(sess);
-  sess.completedUids = sess.completedUids || [];
-  if (card && !sess.completedUids.includes(card.uid)) sess.completedUids.push(card.uid);
-  if (opts.requeue){
-    const insertAt = Math.min(sess.queue.length, opts.requeueDelay==null?3:opts.requeueDelay);
-    sess.queue.splice(insertAt, 0, card);
-  } else if (sess.mode==='test'){
-    sess.answeredStack = sess.answeredStack || [];
-    sess.answeredStack.push(card);
+  opts=opts||{}; const session=App.session; if(!session||session.transitionLocked)return;
+  const currentCard=session.queue[0]; saveCurrentDraftAnswer(session,currentCard); clearPendingCompletion(session);
+  if(globalThis.SMC_SESSION?.advanceSession){
+    const result=globalThis.SMC_SESSION.advanceSession(session,{requeue:!!opts.requeue,delay:opts.requeueDelay==null?3:opts.requeueDelay,now:Date.now});
+    if(!result.advanced)return;
+    if(result.finished){finishQuizPhase();return;}
+  }else{
+    session.transitionLocked=true; const card=session.queue.shift(); session.completedUids=session.completedUids||[]; if(card&&!session.completedUids.includes(card.uid))session.completedUids.push(card.uid);
+    if(opts.requeue)session.queue.splice(Math.min(session.queue.length,opts.requeueDelay==null?3:opts.requeueDelay),0,card); else if(session.mode==='test'){session.answeredStack=session.answeredStack||[];session.answeredStack.push(card);}
+    if(!session.queue.length){finishQuizPhase();return;} session.transitionLocked=false; session.cardStartedAt=Date.now();
   }
-  if (!sess.queue.length){ finishQuizPhase(); return; }
-  prepareCardState(sess, sess.queue[0]);
-  sess.feedbackFlash=null; sess.lastUserInput=null; sess.lastGradeCorrect=null;
-  sess.cardStartedAt = Date.now();
-  persistActiveSession();
-  transitionRender(render);
+  prepareCardState(session,session.queue[0]); session.feedbackFlash=null;session.lastUserInput=null;session.lastGradeCorrect=null;persistActiveSession();transitionRender(render);
 }
 function cardInteractionLocked(sess){
   return !!(sess && (sess.transitionLocked || sess.paused));

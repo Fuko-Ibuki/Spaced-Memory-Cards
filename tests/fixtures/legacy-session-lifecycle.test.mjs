@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { advanceSession, appendResult } from '../../src/domain/session/lifecycle.js';
+
+test('legacy result and card advancement delegate to extracted session module', () => {
+  const source = readFileSync(new URL('../../app.js', import.meta.url), 'utf8');
+  assert.match(source, /SMC_SESSION\?\.appendResult/);
+  assert.match(source, /SMC_SESSION\?\.advanceSession/);
+  const session = { mode: 'learn', queue: [{ uid: 'a' }], results: [] };
+  appendResult(session, { uid: 'a' }, { isCorrect: true });
+  assert.equal(advanceSession(session).finished, true);
+});
