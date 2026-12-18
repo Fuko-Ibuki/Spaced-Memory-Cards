@@ -3942,11 +3942,11 @@ function renderNotesViewLegacy(container){
   const moreBtn=container.querySelector('.notes-more-btn'), moreMenu=container.querySelector('.notes-more-menu'); if(moreBtn&&moreMenu){
     moreMenu.innerHTML=`${globalThis.SMC_NOTES?.renderNotesMoreMenu?.({noteSources,sourceFilter,escapeHtml:Utils.escapeHtml}) || ''}<div class="notes-menu-detail" hidden></div>`;
     moreMenu.style.width='max-content';
-    moreBtn.onclick=event=>{event.stopPropagation(); moreMenu.hidden=!moreMenu.hidden; moreBtn.setAttribute('aria-expanded',String(!moreMenu.hidden));};
-    const detail=moreMenu.querySelector('.notes-menu-detail');
-    moreMenu.querySelectorAll('[data-notes-source]').forEach(btn=>btn.onclick=()=>{App.notesFilter={...notesFilter,sourceName:btn.dataset.notesSource};render();});
-    moreMenu.querySelector('[data-menu-import]').onclick=()=>{const input=document.createElement('input');input.type='file';input.multiple=true;input.accept='.html,.htm,.zip,text/html,application/zip';input.onchange=e=>{if(e.target.files.length) Promise.all(Array.from(e.target.files).map(handleNotesImportFile));};input.click();};const exportNotesBtn=moreMenu.querySelector('[data-menu-export]');if(exportNotesBtn) exportNotesBtn.onclick=exportNotesHtml;
-
+    globalThis.SMC_NOTES?.bindNotesMoreMenu?.(container,{
+      onSource:(sourceName)=>{App.notesFilter={...notesFilter,sourceName};render();},
+      onImport:()=>{const input=document.createElement('input');input.type='file';input.multiple=true;input.accept='.html,.htm,.zip,text/html,application/zip';input.onchange=e=>{if(e.target.files.length) Promise.all(Array.from(e.target.files).map(handleNotesImportFile));};input.click();},
+      onExport:exportNotesHtml
+    });
   }
   globalThis.SMC_NOTES?.bindNotesFilterControls?.(container,{notesFilter,types,selectedTypes,updateFilter:(next)=>{App.notesFilter=next;},render});
   const reimport=container.querySelector('#notes-reimport-btn'), input=container.querySelector('#notes-reimport-input');

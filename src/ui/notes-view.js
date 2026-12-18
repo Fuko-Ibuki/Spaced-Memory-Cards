@@ -72,6 +72,24 @@ export function bindNotesFilterControls(container, { notesFilter, types, selecte
   if (bookmarkFilter) bookmarkFilter.onclick = () => update({ bookmarked:!notesFilter.bookmarked });
 }
 
+/** Bind the notes overflow menu and its source/import/export actions. */
+export function bindNotesMoreMenu(container, { onSource = () => {}, onImport = () => {}, onExport = () => {} } = {}) {
+  const button = container.querySelector('.notes-more-btn');
+  const menu = container.querySelector('.notes-more-menu');
+  if (!button || !menu) return false;
+  button.onclick = (event) => {
+    event.stopPropagation();
+    menu.hidden = !menu.hidden;
+    button.setAttribute('aria-expanded', String(!menu.hidden));
+  };
+  menu.querySelectorAll('[data-notes-source]').forEach((item) => { item.onclick = () => onSource(item.dataset.notesSource); });
+  const importButton = menu.querySelector('[data-menu-import]');
+  if (importButton) importButton.onclick = onImport;
+  const exportButton = menu.querySelector('[data-menu-export]');
+  if (exportButton) exportButton.onclick = onExport;
+  return true;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, bindNotesMoreMenu, createNotesScrollController, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -167,4 +167,19 @@ test('notes scroll controller debounces state persistence, flushes, restores and
     events.pagehide();
     assert.equal(writes.length,6);
   });
+});
+
+test('notes overflow menu delegates source, import and export actions', () => {
+  const calls=[];
+  const source={dataset:{notesSource:'source-a'}};
+  const importButton={}; const exportButton={};
+  const menu={hidden:true,querySelectorAll:()=>[source],querySelector:(selector)=>selector==='[data-menu-import]'?importButton:exportButton};
+  const button={setAttribute:(name,value)=>{button[name]=value;}};
+  const container={querySelector:(selector)=>selector==='.notes-more-btn'?button:menu};
+  assert.equal(bindNotesMoreMenu(container,{onSource:(value)=>calls.push(['source',value]),onImport:()=>calls.push(['import']),onExport:()=>calls.push(['export'])}),true);
+  button.onclick({stopPropagation(){}});
+  assert.equal(menu.hidden,false);
+  assert.equal(button['aria-expanded'],'true');
+  source.onclick(); importButton.onclick(); exportButton.onclick();
+  assert.deepEqual(calls,[['source','source-a'],['import'],['export']]);
 });
