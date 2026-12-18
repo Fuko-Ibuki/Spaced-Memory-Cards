@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderQuizView } from '../../src/ui/quiz-view.js';
+import { renderSettingsView } from '../../src/ui/settings-view.js';
+import { renderStatsView } from '../../src/ui/stats-view.js';
+import { renderRecordDetailView } from '../../src/ui/record-view.js';
+import { renderNotesView } from '../../src/ui/notes-view.js';
+
+test('quiz view routes an absent session back to setup', () => {
+  const app = { session:null, view:'quiz' };
+  let rendered = false;
+  renderQuizView({}, { App:app, render(){ rendered=true; } });
+  assert.equal(app.view,'setup');
+  assert.equal(rendered,true);
+});
+
+test('settings view composes sections and invokes their binders', () => {
+  const container = { innerHTML:'', className:'' };
+  const called=[];
+  renderSettingsView(container, {
+    typographySettingsHtml:()=>'<type/>', deckLibraryManagementHtml:()=>'<decks/>', cacheManagementHtml:()=>'<cache/>',
+    bindTypographySettings:()=>called.push('typography'), bindDeckLibraryManagement:()=>called.push('decks'),
+    bindCacheManagement:()=>called.push('cache'),
+  });
+  assert.match(container.innerHTML, /<type\/>.*<decks\/>.*<cache\/>/);
+  assert.deepEqual(called,['typography','decks','cache']);
+});
+
+test('stats view renders empty-state dashboard from injected state', () => {
+  const container = { innerHTML:'', className:'', querySelectorAll:()=>[] };
+  const progress = { sessions:[], totals:{totalMaxPoints:0,totalScorePoints:0,totalSessions:0,totalQuestionsAnswered:0,totalTimeMs:0}, streak:{current:0,longest:0} };
+  renderStatsView(container, { App:{progress}, Utils:{fmtClock:String}, aggregateByType:()=>[],
+    buildTypeBarChart:()=>'<chart/>', buildSparkline:()=>'<spark/>', recordContextLabel:()=>'', findDeckTitle:()=>'',
+    findSessionRecord:()=>null, dataManagementHtml:()=>'<data/>', confirmModal(){}, deleteSessionRecord(){}, bindDataManagement(){}, render(){},
+  });
+  assert.match(container.innerHTML,/总览/);
+  assert.match(container.innerHTML,/还没有任何学习记录/);
+});
+
+test('record detail returns to stats when the selected session has expired', () => {
+  const app = { recordDetailId:'missing', view:'record' };
+  let rendered = false;
+  renderRecordDetailView({}, { App:app, findSessionRecord:()=>null, render(){ rendered=true; } });
+  assert.equal(app.view,'stats');
+  assert.equal(rendered,true);
+});
+
+test('notes view delegates rendering to the injected legacy adapter', () => {
+  const root = {};
+  let received;
+  renderNotesView(root, { renderLegacyNotesView:(container)=>{ received=container; } });
+  assert.equal(received,root);
+});

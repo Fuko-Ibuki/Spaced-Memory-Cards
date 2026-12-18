@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildNotesVisibleSections } from '../../src/domain/notes/view-model.js';
+import { renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+
+const pack = { subject:'微分方程', sections:[
+  { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
+  { id:'s2', chapterTitle:'第一章', sourceSubject:'微分方程', title:'习题', articles:[{id:'c',title:'练习'}] },
+  { id:'s3', chapterTitle:'第二章', sourceSubject:'线性代数', title:'矩阵', articles:[{id:'d',title:'特征值'}] },
+] };
+
+test('notes view model filters sources, keeps only favorites, and groups sections in source order', () => {
+  const result = buildNotesVisibleSections(pack, { sourceFilter:'subject:微分方程', favoritesOnly:true, bookmarks:new Set(['b','c']) });
+  assert.deepEqual(result.sections.map((section)=>[section.id,section.articles.map((article)=>article.id)]), [['s1',['b']],['s2',['c']]]);
+  assert.equal(result.groups.length,1);
+  assert.equal(result.groups[0].title,'第一章');
+  assert.deepEqual(result.groups[0].sections.map((section)=>section.id),['s1','s2']);
+});
+
+test('notes view model derives stable source keys and removes empty sections', () => {
+  const sourcePack = { sections:[
+    { id:'a', sourceName:'notes.html', articles:[{id:'1'}] },
+    { id:'b', sourceName:'other.html', articles:[{id:'2'}] },
+  ] };
+  const sourceResult = buildNotesVisibleSections(sourcePack, { sourceFilter:'file:notes' });
+  assert.deepEqual(sourceResult.sections.map((section)=>section.id),['a']);
+  const result = buildNotesVisibleSections(sourcePack, { sourceFilter:'file:notes', favoritesOnly:true, bookmarks:new Set() });
+  assert.deepEqual(result.sections,[]);
+  assert.deepEqual(result.groups,[]);
+});
+
+test('notes directory renderer escapes labels and places bookmark controls within links', () => {
+  const html = renderNotesToc([{ title:'<第一章>', sections:[{ id:'s1', title:'小节', articles:[{ id:'a1', title:'收藏项' }] }] }], {
+    escapeHtml:(value)=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;'),
+    formatTitle:String, bookmarkIcon:()=>'<svg/>', bookmarks:new Set(['a1']),
+  });
+  assert.match(html,/&lt;第一章&gt;/);
+  assert.match(html,/class="notes-toc-bookmark on"/);
+  assert.match(html,/data-note-target="note-a1"/);
+});
+
+test('notes content renderer preserves section/article order and renders linked tests and bookmarks', () => {
+  const html = renderNotesSections([{ id:'s1', title:'第一节', articles:[
+    { id:'a1', title:'知识点', body:'<p>正文</p>', testConfig:{ id:'q1' } },
+  ] }], { escapeHtml:String, isArticleLinked:()=>true, noteTag:()=>'<span>概念</span>', bookmarkIcon:()=>'<svg/>', bookmarks:new Set(['a1']) });
+  assert.match(html,/data-note-test="a1"/);
+  assert.match(html,/class="note-bookmark-btn on"/);
+  assert.match(html,/<div class="note-rich"><p>正文<\/p><\/div>/);
+});
