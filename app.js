@@ -3931,7 +3931,7 @@ function renderNotesView(container){
   renderNotesViewLegacy(container);
 }
 function bindNotesBookmarkControl(btn){ globalThis.SMC_NOTES?.bindNotesBookmarkControl?.(btn,toggleNotesBookmark); }
-function clearPendingNotesTocBookmarks(exceptId=''){ document.querySelectorAll('.notes-toc-bookmark[data-note-pending-cancel="true"]').forEach(marker=>{ if (exceptId && marker.dataset.noteBookmark===exceptId) return; marker.remove(); }); }
+function clearPendingNotesTocBookmarks(exceptId=''){ return globalThis.SMC_NOTES?.clearPendingNotesTocBookmarks?.(document,exceptId); }
 function updateNotesHeadingClearance(){
   return globalThis.SMC_NOTES?.updateNotesHeadingClearance?.(document,getComputedStyle);
 }
@@ -3943,16 +3943,11 @@ if (!window.__smcNotesClearanceBound){
 function alignNotesTocToActive(){ const body=document.querySelector('.notes-toc-body'), active=document.querySelector('.notes-toc-link.active'); if(!body||!active) return; const bodyRect=body.getBoundingClientRect(), activeRect=active.getBoundingClientRect(); if(activeRect.top<bodyRect.top) body.scrollTop-=bodyRect.top-activeRect.top+8; else if(activeRect.bottom>bodyRect.bottom) body.scrollTop+=activeRect.bottom-bodyRect.bottom+8; }
 function alignNotesTocToItem(id){ const body=document.querySelector('.notes-toc-body'), item=[...document.querySelectorAll('.notes-toc-link')].find(link=>link.dataset.noteTarget===`note-${id}`); if(!body||!item) return; item.scrollIntoView({block:'nearest',inline:'nearest'}); }
 async function toggleNotesBookmark(id, button){
-  if (!id) return;
-  clearPendingNotesTocBookmarks(id);
-  const on=globalThis.SMC_NOTES?.toggleNoteBookmark?.(App.notesBookmarks,id) ?? (App.notesBookmarks.has(id) ? (App.notesBookmarks.delete(id),false) : (App.notesBookmarks.add(id),true));
-  await Store.setJSON(STORAGE_KEYS.notesBookmarks, [...App.notesBookmarks]);
-  if (App.notesTocFavoritesOnly&&!on){ render(); return; }
-  const fromToc=Boolean(button?.classList?.contains('notes-toc-bookmark'));
-  document.querySelectorAll('[data-note-bookmark]').forEach(control=>{ if(control.dataset.noteBookmark!==id) return; control.classList.toggle('on',on); control.setAttribute('aria-pressed',String(on)); control.setAttribute('title',on?'取消收藏':'收藏'); if(control.classList.contains('note-bookmark-btn')){ const title=control.closest('.note-card')?.querySelector('h3')?.textContent?.trim()||''; control.setAttribute('aria-label',`${on?'取消收藏':'收藏'}：${title}`); } });
-  requestAnimationFrame(()=>{ alignNotesTocToActive(); alignNotesTocToItem(id); });
-  const tocLink=[...document.querySelectorAll('.notes-toc-link')].find(link=>link.dataset.noteTarget===`note-${id}`);
-  if (tocLink){ const marker=tocLink.querySelector('.notes-toc-bookmark'); if (on&&!marker){ const next=document.createElement('span'); next.className='notes-toc-bookmark on'; next.dataset.noteBookmark=id; next.setAttribute('role','button'); next.tabIndex=0; next.title='取消收藏'; next.setAttribute('aria-label',`取消收藏：${tocLink.textContent.trim()}`); next.setAttribute('aria-pressed','true'); next.innerHTML=noteBookmarkIcon(); bindNotesBookmarkControl(next); tocLink.prepend(next); } else if (on&&marker){ marker.classList.add('on'); marker.removeAttribute('data-note-pending-cancel'); marker.setAttribute('aria-pressed','true'); marker.setAttribute('title','取消收藏'); } else if (!on&&marker){ if (fromToc){ marker.classList.remove('on'); marker.dataset.notePendingCancel='true'; marker.setAttribute('aria-pressed','false'); marker.setAttribute('title','收藏'); } else marker.remove(); } }
+  return globalThis.SMC_NOTES?.toggleNotesBookmark?.({
+    id,button,App,Store,storageKey:STORAGE_KEYS.notesBookmarks,document,requestFrame:requestAnimationFrame,render,
+    toggleState:globalThis.SMC_NOTES.toggleNoteBookmark,bookmarkIcon:noteBookmarkIcon,bindControl:bindNotesBookmarkControl,
+    alignActive:alignNotesTocToActive,alignItem:alignNotesTocToItem
+  });
 }
 function createNoteTextWalker(root){ return document.createTreeWalker(root,NodeFilter.SHOW_TEXT); }
 function noteRangeAtTextOffset(root,start,length){

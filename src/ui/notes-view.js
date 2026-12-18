@@ -578,6 +578,66 @@ export function toggleNoteHighlightSelection(body, range, { App, Store, storageK
   return true;
 }
 
+/** Remove deferred bookmark markers, optionally retaining one target ID. */
+export function clearPendingNotesTocBookmarks(document = globalThis.document, exceptId = '') {
+  document.querySelectorAll('.notes-toc-bookmark[data-note-pending-cancel="true"]').forEach((marker) => {
+    if (exceptId && marker.dataset.noteBookmark === exceptId) return;
+    marker.remove();
+  });
+}
+
+/** Persist and synchronize bookmark state across article cards and directory links. */
+export async function toggleNotesBookmark({ id, button, App, Store, storageKey, document = globalThis.document, requestFrame = globalThis.requestAnimationFrame, render = () => {}, toggleState, bookmarkIcon = () => '', bindControl = () => {}, alignActive = () => {}, alignItem = () => {} } = {}) {
+  if (!id) return;
+  clearPendingNotesTocBookmarks(document, id);
+  const on = toggleState(App.notesBookmarks, id);
+  await Store.setJSON(storageKey, [...App.notesBookmarks]);
+  if (App.notesTocFavoritesOnly && !on) {
+    render();
+    return;
+  }
+  const fromToc = Boolean(button?.classList?.contains('notes-toc-bookmark'));
+  document.querySelectorAll('[data-note-bookmark]').forEach((control) => {
+    if (control.dataset.noteBookmark !== id) return;
+    control.classList.toggle('on', on);
+    control.setAttribute('aria-pressed', String(on));
+    control.setAttribute('title', on ? '取消收藏' : '收藏');
+    if (control.classList.contains('note-bookmark-btn')) {
+      const title = control.closest('.note-card')?.querySelector('h3')?.textContent?.trim() || '';
+      control.setAttribute('aria-label', `${on ? '取消收藏' : '收藏'}：${title}`);
+    }
+  });
+  requestFrame(() => { alignActive(); alignItem(id); });
+  const tocLink = [...document.querySelectorAll('.notes-toc-link')].find((link) => link.dataset.noteTarget === `note-${id}`);
+  if (!tocLink) return;
+  const marker = tocLink.querySelector('.notes-toc-bookmark');
+  if (on && !marker) {
+    const next = document.createElement('span');
+    next.className = 'notes-toc-bookmark on';
+    next.dataset.noteBookmark = id;
+    next.setAttribute('role', 'button');
+    next.tabIndex = 0;
+    next.title = '取消收藏';
+    next.setAttribute('aria-label', `取消收藏：${tocLink.textContent.trim()}`);
+    next.setAttribute('aria-pressed', 'true');
+    next.innerHTML = bookmarkIcon();
+    bindControl(next);
+    tocLink.prepend(next);
+  } else if (on && marker) {
+    marker.classList.add('on');
+    marker.removeAttribute('data-note-pending-cancel');
+    marker.setAttribute('aria-pressed', 'true');
+    marker.setAttribute('title', '取消收藏');
+  } else if (!on && marker) {
+    if (fromToc) {
+      marker.classList.remove('on');
+      marker.dataset.notePendingCancel = 'true';
+      marker.setAttribute('aria-pressed', 'false');
+      marker.setAttribute('title', '收藏');
+    } else marker.remove();
+  }
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

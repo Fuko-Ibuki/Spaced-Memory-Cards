@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
+import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -389,4 +389,21 @@ test('note range application ignores collapsed or cross-article ranges', () => {
   const range={collapsed:false,startContainer:{nodeType:3,parentElement:{closest:()=>bodyA}},endContainer:{nodeType:3,parentElement:{closest:()=>bodyB}}};
   assert.equal(applyNoteHighlight(range,{NodeClass:{ELEMENT_NODE:1}}),false);
   assert.equal(applyNoteHighlight({...range,collapsed:true},{NodeClass:{ELEMENT_NODE:1}}),false);
+});
+
+test('notes bookmark transaction persists state, updates controls and adds its TOC marker', async () => {
+  const writes=[]; const cleared=[]; const aligned=[]; let marker;
+  const stateControl={dataset:{noteBookmark:'article'},classList:{toggle:(name,on)=>{stateControl.on=on;},contains:()=>false},setAttribute:(name,value)=>{stateControl[name]=value;},closest:()=>({querySelector:()=>({textContent:' 标题 '})})};
+  const tocLink={dataset:{noteTarget:'note-article'},textContent:'标题',querySelector:()=>null,prepend:(value)=>{marker=value;}};
+  const document={querySelectorAll:(selector)=>selector==='[data-note-bookmark]'?[stateControl]:selector==='.notes-toc-link'?[tocLink]:[{dataset:{noteBookmark:'other'},remove(){cleared.push('other');}}],createElement:()=>({dataset:{},classList:{add(){}},setAttribute(name,value){this[name]=value;}})};
+  const app={notesBookmarks:new Set(),notesTocFavoritesOnly:false};
+  const result=await toggleNotesBookmark({id:'article',button:{classList:{contains:()=>false}},App:app,Store:{setJSON:(key,value)=>writes.push([key,value])},storageKey:'bookmarks',document,requestFrame:(fn)=>fn(),toggleState:(set,id)=>{set.add(id);return true;},bookmarkIcon:()=>'<svg/>',bindControl:()=>{},alignActive:()=>aligned.push('active'),alignItem:(id)=>aligned.push(id)});
+  assert.equal(result,undefined);
+  assert.equal(app.notesBookmarks.has('article'),true);
+  assert.deepEqual(writes,[['bookmarks',['article']]]);
+  assert.equal(stateControl.on,true);
+  assert.equal(marker.dataset.noteBookmark,'article');
+  assert.deepEqual(aligned,['active','article']);
+  clearPendingNotesTocBookmarks({querySelectorAll:()=>[{dataset:{noteBookmark:'x'},remove:()=>cleared.push('x')},{dataset:{noteBookmark:'keep'},remove:()=>cleared.push('keep')}]},'keep');
+  assert.deepEqual(cleared,['other','x']);
 });
