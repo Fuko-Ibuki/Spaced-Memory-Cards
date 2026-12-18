@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, showNotesCalendar, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
+import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -357,4 +357,12 @@ test('note highlight offsets map ranges and selected lengths across text nodes',
   assert.equal(getNoteTextOffset({},second,2,{createWalker}),5);
   const selected={startContainer:first,startOffset:1,endContainer:second,endOffset:2,intersectsNode:()=>true};
   assert.equal(getNoteSelectedTextLength({},selected,{createWalker}),4);
+});
+
+test('saved note highlights restore by offsets and skip missing article roots', () => {
+  const root={querySelectorAll:()=>[]}; const requests=[]; const applied=[];
+  const container={querySelector:(selector)=>selector==='#note-a .note-rich'?root:null};
+  restoreNotesHighlights(container,{records:{a:[{text:'remember',offset:4,length:8},'again'],missing:['ignored']},escapeSelector:(value)=>value,document:{},createWalker:()=>({nextNode:()=>null}),rangeAtOffset:(target,offset,length)=>{requests.push([target,offset,length]);return{offset,length};},applyHighlight:(range)=>applied.push(range)});
+  assert.deepEqual(requests,[[root,4,8]]);
+  assert.deepEqual(applied,[{offset:4,length:8}]);
 });

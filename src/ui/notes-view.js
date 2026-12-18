@@ -449,6 +449,43 @@ export function getNoteSelectedTextLength(root, range, { createWalker } = {}) {
   return total;
 }
 
+/** Restore saved note highlight ranges, falling back to the last matching text fragment. */
+export function restoreNotesHighlights(container, { records = {}, escapeSelector = (value) => value, document = globalThis.document, createWalker, rangeAtOffset, applyHighlight } = {}) {
+  Object.entries(records || {}).forEach(([id, saved]) => {
+    const root = container.querySelector(`#note-${escapeSelector(id)} .note-rich`);
+    if (!root) return;
+    (Array.isArray(saved) ? saved : []).forEach((record) => {
+      const text = typeof record === 'string' ? record : String(record?.text || '');
+      if (!text) return;
+      let range = Number.isFinite(record?.offset)
+        ? rangeAtOffset(root, record.offset, Number.isFinite(record?.length) ? record.length : text.length)
+        : null;
+      if (!range) {
+        const walker = createWalker(root);
+        let node;
+        while ((node = walker.nextNode())) {
+          const index = node.nodeValue.lastIndexOf(text);
+          if (index >= 0 && !node.parentElement?.closest('mark.note-user-highlight')) {
+            range = document.createRange();
+            range.setStart(node, index);
+            range.setEnd(node, index + text.length);
+            break;
+          }
+        }
+      }
+      if (range) applyHighlight(range);
+    });
+    root.querySelectorAll('.note-math').forEach((formula) => {
+      const marks = formula.querySelectorAll('mark.note-user-highlight');
+      const outer = formula.parentElement?.closest('mark.note-user-highlight');
+      if (!marks.length && !outer) return;
+      marks.forEach((mark) => mark.replaceWith(...mark.childNodes));
+      if (outer && outer.textContent.trim() === formula.textContent.trim()) outer.replaceWith(formula);
+      formula.classList.add('note-user-highlight');
+    });
+  });
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

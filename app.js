@@ -3965,15 +3965,9 @@ function noteSelectedTextLength(root,range){
   return globalThis.SMC_NOTES?.getNoteSelectedTextLength?.(root,range,{createWalker:createNoteTextWalker}) ?? 0;
 }
 function restoreNoteHighlights(container){
-  Object.entries(App.notesHighlights||{}).forEach(([id,records])=>{
-    const root=container.querySelector(`#note-${CSS.escape(id)} .note-rich`); if(!root) return;
-    (Array.isArray(records)?records:[]).forEach(record=>{
-      const text=typeof record==='string'?record:String(record?.text||''); if(!text) return;
-      let range=Number.isFinite(record?.offset)?noteRangeAtTextOffset(root,record.offset,Number.isFinite(record?.length)?record.length:text.length):null;
-      if(!range){ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let node; while(node=walker.nextNode()){ const index=node.nodeValue.lastIndexOf(text); if(index>=0&&!node.parentElement?.closest('mark.note-user-highlight')){ range=document.createRange(); range.setStart(node,index); range.setEnd(node,index+text.length); break; } } }
-      if(range) highlightSelectedNoteText(range);
-    });
-    root.querySelectorAll('.note-math').forEach(formula=>{ const marks=formula.querySelectorAll('mark.note-user-highlight'); const outer=formula.parentElement?.closest('mark.note-user-highlight'); if(!marks.length&&!outer) return; marks.forEach(mark=>mark.replaceWith(...mark.childNodes)); if(outer&&outer.textContent.trim()===formula.textContent.trim()) outer.replaceWith(formula); formula.classList.add('note-user-highlight'); });
+  return globalThis.SMC_NOTES?.restoreNotesHighlights?.(container,{
+    records:App.notesHighlights,escapeSelector:CSS.escape,document,createWalker:createNoteTextWalker,
+    rangeAtOffset:noteRangeAtTextOffset,applyHighlight:highlightSelectedNoteText
   });
 }
 function highlightSelectedNoteText(range){
