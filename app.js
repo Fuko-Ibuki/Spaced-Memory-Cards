@@ -3960,38 +3960,7 @@ function renderNotesViewLegacy(container){
   }
   container.querySelectorAll('.note-rich').forEach(bindNoteMathPunctuation);
   restoreNoteHighlights(container);
-  container.querySelectorAll('.note-rich :where(figure.note-image,figure:has(> img),figure:has(> svg))').forEach(figure=>{
-    const card=figure.closest('.note-card'); figure.dataset.imageZoomKey=`${card?.id||'notes'}:${[...container.querySelectorAll('.note-card')].indexOf(card)}:${[...card?.querySelectorAll('figure,img,svg')||[]].indexOf(figure)}`;
-    const zoom=document.createElement('button'); zoom.type='button'; zoom.className='note-image-zoom'; zoom.setAttribute('aria-label','放大图片'); zoom.title='放大图片'; zoom.innerHTML='<span aria-hidden="true">􀊬</span>';
-    const figureExpanded=window.matchMedia?.('(max-width: 640px)').matches ? App.notesImageZoom[figure.dataset.imageZoomKey]!==false : Boolean(App.notesImageZoom[figure.dataset.imageZoomKey]);
-    if(figureExpanded) figure.classList.add('is-expanded');
-    zoom.setAttribute('aria-label',figureExpanded?'缩小图片':'放大图片'); zoom.title=figureExpanded?'缩小图片':'放大图片'; zoom.innerHTML=`<span aria-hidden="true">${figureExpanded?'􀊭':'􀊬'}</span>`;
-    zoom.onclick=event=>{ event.preventDefault(); event.stopPropagation(); const expanded=figure.classList.toggle('is-expanded'); App.notesImageZoom[figure.dataset.imageZoomKey]=expanded; Store.setJSON(STORAGE_KEYS.notesImageZoom,App.notesImageZoom); zoom.setAttribute('aria-label',expanded?'还原图片':'放大图片'); zoom.title=expanded?'还原图片':'放大图片'; zoom.innerHTML=`<span aria-hidden="true">${expanded?'􀊭':'􀊬'}</span>`; };
-    figure.appendChild(zoom);
-  });
-  container.querySelectorAll('.note-rich > p,.note-rich > div').forEach(media=>{
-    if(!media.querySelector(':scope > img,:scope > svg')) return;
-    const card=media.closest('.note-card'); media.dataset.imageZoomKey=`${card?.id||'notes'}:${[...container.querySelectorAll('.note-card')].indexOf(card)}:${[...card?.querySelectorAll('p,div,img,svg')||[]].indexOf(media)}`;
-    if(media.querySelector('.note-image-zoom')) return;
-    media.classList.add('note-media-frame');
-    const zoom=document.createElement('button'); zoom.type='button'; zoom.className='note-image-zoom'; zoom.setAttribute('aria-label','放大图片'); zoom.title='放大图片'; zoom.innerHTML='<span aria-hidden="true">􀊬</span>';
-    const mediaExpanded=window.matchMedia?.('(max-width: 640px)').matches ? App.notesImageZoom[media.dataset.imageZoomKey]!==false : Boolean(App.notesImageZoom[media.dataset.imageZoomKey]);
-    if(mediaExpanded) media.classList.add('is-expanded');
-    zoom.setAttribute('aria-label',mediaExpanded?'缩小图片':'放大图片'); zoom.title=mediaExpanded?'缩小图片':'放大图片'; zoom.innerHTML=`<span aria-hidden="true">${mediaExpanded?'􀊭':'􀊬'}</span>`;
-    zoom.onclick=event=>{ event.preventDefault(); event.stopPropagation(); const expanded=media.classList.toggle('is-expanded'); App.notesImageZoom[media.dataset.imageZoomKey]=expanded; Store.setJSON(STORAGE_KEYS.notesImageZoom,App.notesImageZoom); zoom.setAttribute('aria-label',expanded?'还原图片':'放大图片'); zoom.title=expanded?'还原图片':'放大图片'; zoom.innerHTML=`<span aria-hidden="true">${expanded?'􀊭':'􀊬'}</span>`; };
-    media.appendChild(zoom);
-  });
-  container.querySelectorAll('.note-rich .note-image-zoom').forEach(zoom=>{
-    zoom.onclick=event=>{
-      event.preventDefault(); event.stopPropagation();
-      const media=zoom.closest('figure,.note-media-frame'); if(!media) return;
-    const expanded=media.classList.toggle('is-expanded');
-      App.notesImageZoom[media.dataset.imageZoomKey]=expanded; Store.setJSON(STORAGE_KEYS.notesImageZoom,App.notesImageZoom);
-      zoom.setAttribute('aria-label',expanded?'还原图片':'放大图片');
-      zoom.title=expanded?'还原图片':'放大图片';
-      zoom.innerHTML=`<span aria-hidden="true">${expanded?'􀊭':'􀊬'}</span>`;
-    };
-  });
+  globalThis.SMC_NOTES?.bindNotesImageZoom?.(container,{App,Store,storageKey:STORAGE_KEYS.notesImageZoom,window,document});
   container.insertAdjacentHTML('afterbegin','<div class="notes-drag-overlay" aria-hidden="true"><div class="notes-drag-frame"><strong>松手以导入</strong><span>导入 HTML 笔记并合并内容</span></div></div>');
   bindNotesPageDrop(container);
   const moreBtn=container.querySelector('.notes-more-btn'), moreMenu=container.querySelector('.notes-more-menu'); if(moreBtn&&moreMenu){

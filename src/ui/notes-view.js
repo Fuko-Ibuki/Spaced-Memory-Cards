@@ -72,6 +72,46 @@ export function bindNotesFilterControls(container, { notesFilter, types, selecte
   if (bookmarkFilter) bookmarkFilter.onclick = () => update({ bookmarked:!notesFilter.bookmarked });
 }
 
+/** Add persistent zoom toggles to note figures and standalone media blocks. */
+export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
+  const cards = [...container.querySelectorAll('.note-card')];
+  const mobile = Boolean(window.matchMedia?.('(max-width: 640px)').matches);
+  const bind = (media, key) => {
+    media.dataset.imageZoomKey = key;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'note-image-zoom';
+    const expanded = mobile ? App.notesImageZoom[key] !== false : Boolean(App.notesImageZoom[key]);
+    media.classList.toggle('is-expanded', expanded);
+    const updateButton = (value) => {
+      button.setAttribute('aria-label', value ? '还原图片' : '放大图片');
+      button.title = value ? '还原图片' : '放大图片';
+      button.innerHTML = `<span aria-hidden="true">${value ? '􀊭' : '􀊬'}</span>`;
+    };
+    updateButton(expanded);
+    button.onclick = (event) => {
+      event.preventDefault(); event.stopPropagation();
+      const next = media.classList.toggle('is-expanded');
+      App.notesImageZoom[key] = next;
+      Store.setJSON(storageKey, App.notesImageZoom);
+      updateButton(next);
+    };
+    media.appendChild(button);
+  };
+  container.querySelectorAll('.note-rich :where(figure.note-image,figure:has(> img),figure:has(> svg))').forEach((media) => {
+    const card = media.closest('.note-card');
+    const key = `${card?.id || 'notes'}:${cards.indexOf(card)}:${[...card?.querySelectorAll('figure,img,svg') || []].indexOf(media)}`;
+    bind(media, key);
+  });
+  container.querySelectorAll('.note-rich > p,.note-rich > div').forEach((media) => {
+    if (!media.querySelector(':scope > img,:scope > svg') || media.querySelector('.note-image-zoom')) return;
+    const card = media.closest('.note-card');
+    const key = `${card?.id || 'notes'}:${cards.indexOf(card)}:${[...card?.querySelectorAll('p,div,img,svg') || []].indexOf(media)}`;
+    media.classList.add('note-media-frame');
+    bind(media, key);
+  });
+}
+
 /** Transitional notes renderer adapter; legacy interactions are injected until extracted. */
 export function renderNotesView(container, ctx = {}) {
   if (typeof ctx.renderLegacyNotesView !== 'function') throw new TypeError('Legacy notes renderer is required');

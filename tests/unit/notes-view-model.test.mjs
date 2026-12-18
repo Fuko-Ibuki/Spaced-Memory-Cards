@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBookmarkControl, bindNotesFilterControls, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { bindNotesBookmarkControl, bindNotesFilterControls, bindNotesImageZoom, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -125,4 +125,21 @@ test('notes page shell renders collapsed and expanded states and escapes title f
   assert.match(html,/&lt;章&gt;/);
   assert.match(html,/aria-pressed="true"/);
   assert.match(html,/<nav\/><\/div><\/aside>/);
+});
+
+test('notes image zoom persists toggles for a figure media control', () => {
+  const classes=new Set();
+  const media={dataset:{},classList:{toggle(name,force){ const on=force??!classes.has(name); on?classes.add(name):classes.delete(name); return on; }},
+    closest:()=>card,appendChild(button){this.button=button;}};
+  const card={id:'note-a',querySelectorAll:(selector)=>selector==='figure,img,svg'?[media]:[]};
+  const button={type:'',className:'',setAttribute(name,value){this[name]=value;},innerHTML:'',onclick:null};
+  const container={querySelectorAll:(selector)=>selector==='.note-card'?[card]:selector.startsWith('.note-rich :where')?[media]:[]};
+  const stored=[];
+  bindNotesImageZoom(container,{App:{notesImageZoom:{}},Store:{setJSON:(key,value)=>stored.push([key,{...value}])},storageKey:'zoom',
+    window:{matchMedia:()=>({matches:false})},document:{createElement:()=>button}});
+  assert.equal(classes.has('is-expanded'),false);
+  assert.equal(button['aria-label'],'放大图片');
+  button.onclick({preventDefault(){},stopPropagation(){}});
+  assert.equal(classes.has('is-expanded'),true);
+  assert.deepEqual(stored,[['zoom',{'note-a:0:0':true}]]);
 });
