@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
+import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesPageDrop, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -406,4 +406,21 @@ test('notes bookmark transaction persists state, updates controls and adds its T
   assert.deepEqual(aligned,['active','article']);
   clearPendingNotesTocBookmarks({querySelectorAll:()=>[{dataset:{noteBookmark:'x'},remove:()=>cleared.push('x')},{dataset:{noteBookmark:'keep'},remove:()=>cleared.push('keep')}]},'keep');
   assert.deepEqual(cleared,['other','x']);
+});
+
+test('notes page drop overlay handles nested drags, filters files and cleans listeners', () => {
+  const events={}; const calls=[]; const classes=new Set(); const overlay={setAttribute:(name,value)=>{overlay[name]=value;}};
+  const window={addEventListener:(type,handler)=>{events[type]=handler;},removeEventListener:(type,handler)=>{if(events[type]===handler)delete events[type];}};
+  const container={querySelector:()=>overlay,classList:{add:(name)=>classes.add(name),remove:(name)=>classes.delete(name)}};
+  const cleanup=bindNotesPageDrop(container,{window,onFiles:(files)=>calls.push(files.map(file=>file.name)),onInvalid:()=>calls.push(['invalid'])});
+  const drag={dataTransfer:{types:['Files'],files:[{name:'cards.html',type:'text/html'}]},preventDefault(){},stopPropagation(){}};
+  events.dragenter(drag); events.dragenter(drag);
+  assert.equal(classes.has('notes-dragging'),true);
+  events.dragleave(drag);
+  assert.equal(classes.has('notes-dragging'),true);
+  events.drop(drag);
+  assert.deepEqual(calls,[['cards.html']]);
+  assert.equal(classes.has('notes-dragging'),false);
+  cleanup();
+  assert.equal(events.drop,undefined);
 });

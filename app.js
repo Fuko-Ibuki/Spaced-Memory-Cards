@@ -4049,19 +4049,10 @@ function openNotesFilterModal(subjects,types){
   root.querySelector('.notes-filter-overlay').onclick=e=>{if(e.target===e.currentTarget) closeModal();};
 }
 function bindNotesPageDrop(container){
-  if (window.__smcNotesPageDropCleanup) window.__smcNotesPageDropCleanup();
-  const overlay=container.querySelector('.notes-drag-overlay');
-  if(!overlay) return;
-  let depth=0;
-  const isHtmlFile=file=>/\.(html?|zip)$/i.test(file?.name||'') || file?.type==='text/html' || file?.type==='application/zip';
-  const hasFiles=e=>Array.from(e.dataTransfer?.types||[]).includes('Files') || !!e.dataTransfer?.files?.length;
-  const hide=()=>{ depth=0; container.classList.remove('notes-dragging'); overlay.setAttribute('aria-hidden','true'); };
-  const enter=e=>{ if(!hasFiles(e)) { hide(); return; } e.preventDefault(); e.stopPropagation(); depth++; container.classList.add('notes-dragging'); overlay.setAttribute('aria-hidden','false'); };
-  const leave=e=>{ if(!hasFiles(e)) { hide(); return; } e.preventDefault(); e.stopPropagation(); depth=Math.max(0,depth-1); if(depth===0) hide(); };
-  const end=()=>hide();
-  const drop=e=>{ if(!hasFiles(e)) { hide(); return; } e.preventDefault(); e.stopPropagation(); hide(); const files=Array.from(e.dataTransfer.files||[]).filter(isHtmlFile); if(files.length) Promise.all(files.map(handleNotesImportFile)); else toast('请导入 HTML 或笔记 ZIP 文件',{icon:'⚠️'}); };
-  window.addEventListener('dragenter',enter); window.addEventListener('dragover',enter); window.addEventListener('dragleave',leave); window.addEventListener('dragend',end); window.addEventListener('drop',drop); window.addEventListener('pointerup',end); window.addEventListener('blur',end); window.addEventListener('visibilitychange',end);
-  window.__smcNotesPageDropCleanup=()=>{ window.removeEventListener('dragenter',enter); window.removeEventListener('dragover',enter); window.removeEventListener('dragleave',leave); window.removeEventListener('dragend',end); window.removeEventListener('drop',drop); window.removeEventListener('pointerup',end); window.removeEventListener('blur',end); window.removeEventListener('visibilitychange',end); hide(); };
+  return globalThis.SMC_NOTES?.bindNotesPageDrop?.(container,{
+    window,onFiles:(files)=>Promise.all(files.map(handleNotesImportFile)),
+    onInvalid:()=>toast('请导入 HTML 或笔记 ZIP 文件',{icon:'⚠️'})
+  });
 }
 function normalizeStoredNoteSvgs(pack){
   if(!pack?.sections) return false;

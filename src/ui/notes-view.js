@@ -638,6 +638,55 @@ export async function toggleNotesBookmark({ id, button, App, Store, storageKey, 
   }
 }
 
+/** Bind the full-window drag target used to merge dropped note files. */
+export function bindNotesPageDrop(container, { window = globalThis.window, onFiles = () => {}, onInvalid = () => {} } = {}) {
+  window.__smcNotesPageDropCleanup?.();
+  const overlay = container.querySelector('.notes-drag-overlay');
+  if (!overlay) return null;
+  let depth = 0;
+  const isNoteFile = (file) => /\.(html?|zip)$/i.test(file?.name || '') || file?.type === 'text/html' || file?.type === 'application/zip';
+  const hasFiles = (event) => Array.from(event.dataTransfer?.types || []).includes('Files') || Boolean(event.dataTransfer?.files?.length);
+  const hide = () => {
+    depth = 0;
+    container.classList.remove('notes-dragging');
+    overlay.setAttribute('aria-hidden', 'true');
+  };
+  const enter = (event) => {
+    if (!hasFiles(event)) { hide(); return; }
+    event.preventDefault();
+    event.stopPropagation();
+    depth += 1;
+    container.classList.add('notes-dragging');
+    overlay.setAttribute('aria-hidden', 'false');
+  };
+  const leave = (event) => {
+    if (!hasFiles(event)) { hide(); return; }
+    event.preventDefault();
+    event.stopPropagation();
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) hide();
+  };
+  const end = () => hide();
+  const drop = (event) => {
+    if (!hasFiles(event)) { hide(); return; }
+    event.preventDefault();
+    event.stopPropagation();
+    hide();
+    const files = Array.from(event.dataTransfer.files || []).filter(isNoteFile);
+    if (files.length) onFiles(files);
+    else onInvalid();
+  };
+  const listeners = { dragenter:enter, dragover:enter, dragleave:leave, dragend:end, drop, pointerup:end, blur:end, visibilitychange:end };
+  Object.entries(listeners).forEach(([type, handler]) => window.addEventListener(type, handler));
+  const cleanup = () => {
+    Object.entries(listeners).forEach(([type, handler]) => window.removeEventListener(type, handler));
+    hide();
+    if (window.__smcNotesPageDropCleanup === cleanup) delete window.__smcNotesPageDropCleanup;
+  };
+  window.__smcNotesPageDropCleanup = cleanup;
+  return cleanup;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];
