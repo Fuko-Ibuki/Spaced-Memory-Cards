@@ -878,67 +878,31 @@ const App = {
 };
 
 function defaultModeSettings(){
-  const includeTypes={}; TYPE_ORDER.forEach(t=>includeTypes[t]=true);
-  const points={}; TYPE_ORDER.forEach(t=>points[t]=QuestionTypes[t].defaultPoints);
-  return { shuffleQuestions:false, shuffleOptions:false, includeTypes,
-           questionLimit:'all', points, flashcardScope:'due',
-           mockExam:false, selectionMode:false, timeLimitEnabled:false, timeLimitMinutes:15,
-           sourceScope:'all', chapterFilter:'all', tfFilter:'all' };
+  if(globalThis.SMC_CORE?.defaultModeSettings) return globalThis.SMC_CORE.defaultModeSettings({typeOrder:TYPE_ORDER,pointsByType:QuestionTypes});
+  const includeTypes={}; TYPE_ORDER.forEach(t=>includeTypes[t]=true); const points={}; TYPE_ORDER.forEach(t=>points[t]=QuestionTypes[t].defaultPoints);
+  return {shuffleQuestions:false,shuffleOptions:false,includeTypes,questionLimit:'all',points,flashcardScope:'due',mockExam:false,selectionMode:false,timeLimitEnabled:false,timeLimitMinutes:15,sourceScope:'all',chapterFilter:'all',tfFilter:'all'};
 }
 function cloneModeSettings(state){
-  const source = state || {};
-  return {
-    shuffleQuestions:!!source.shuffleQuestions,
-    shuffleOptions:!!source.shuffleOptions,
-    includeTypes:Object.assign({}, source.includeTypes||{}),
-    questionLimit:source.questionLimit ?? 'all',
-    points:Object.assign({}, source.points||{}),
-    flashcardScope:source.flashcardScope || 'due',
-    mockExam:!!source.mockExam,
-    selectionMode:!!source.selectionMode,
-    timeLimitEnabled:!!source.timeLimitEnabled,
-    timeLimitMinutes:Utils.clamp(parseInt(source.timeLimitMinutes,10)||15, 1, TIME_LIMIT_MAX_MINUTES),
-    sourceScope:source.sourceScope || 'all',
-    chapterFilter:source.chapterFilter || 'all',
-    tfFilter:source.tfFilter || 'all'
-  };
+  if(globalThis.SMC_CORE?.cloneModeSettings) return globalThis.SMC_CORE.cloneModeSettings(state,{typeOrder:TYPE_ORDER,pointsByType:QuestionTypes,maxTime:TIME_LIMIT_MAX_MINUTES});
+  const source=state||{}; return {shuffleQuestions:!!source.shuffleQuestions,shuffleOptions:!!source.shuffleOptions,includeTypes:Object.assign({},source.includeTypes||{}),questionLimit:source.questionLimit??'all',points:Object.assign({},source.points||{}),flashcardScope:source.flashcardScope||'due',mockExam:!!source.mockExam,selectionMode:!!source.selectionMode,timeLimitEnabled:!!source.timeLimitEnabled,timeLimitMinutes:Utils.clamp(parseInt(source.timeLimitMinutes,10)||15,1,TIME_LIMIT_MAX_MINUTES),sourceScope:source.sourceScope||'all',chapterFilter:source.chapterFilter||'all',tfFilter:source.tfFilter||'all'};
 }
-function normalizeModeSettings(raw, fallback){
-  const base = fallback || defaultModeSettings();
-  const source = raw && typeof raw==='object' ? raw : {};
-  const merged = Object.assign({}, base, source, {
-    includeTypes:Object.assign({}, base.includeTypes, source.includeTypes||{}),
-    points:Object.assign({}, base.points, source.points||{})
-  });
-  return cloneModeSettings(merged);
+function normalizeModeSettings(raw,fallback){
+  if(globalThis.SMC_CORE?.normalizeModeSettings) return globalThis.SMC_CORE.normalizeModeSettings(raw,fallback,{typeOrder:TYPE_ORDER,pointsByType:QuestionTypes,maxTime:TIME_LIMIT_MAX_MINUTES});
+  const base=fallback||defaultModeSettings(),source=raw&&typeof raw==='object'?raw:{}; return cloneModeSettings(Object.assign({},base,source,{includeTypes:Object.assign({},base.includeTypes,source.includeTypes||{}),points:Object.assign({},base.points,source.points||{})}));
 }
 function defaultSettings(){
-  const modeDefaults = defaultModeSettings();
-  const modeSettings={};
-  LEARNING_MODE_KEYS.forEach(mode=>{ modeSettings[mode]=cloneModeSettings(modeDefaults); });
-  return Object.assign({}, modeDefaults, { mode:'test', modeSettings,
-    theme:'light', themeMode:'auto', uiFontSize:'default', uiFontFamily:'default' });
+  if(globalThis.SMC_CORE?.defaultSettings) return globalThis.SMC_CORE.defaultSettings({typeOrder:TYPE_ORDER,pointsByType:QuestionTypes,modes:LEARNING_MODE_KEYS});
+  const modeDefaults=defaultModeSettings(),modeSettings={}; LEARNING_MODE_KEYS.forEach(mode=>modeSettings[mode]=cloneModeSettings(modeDefaults));
+  return Object.assign({},modeDefaults,{mode:'test',modeSettings,theme:'light',themeMode:'auto',uiFontSize:'default',uiFontFamily:'default'});
 }
 function normalizeSettings(saved){
-  const base = defaultSettings();
-  if (!saved || typeof saved!=='object') return base;
-  const merged = Object.assign({}, base, saved, {
-    includeTypes:Object.assign({}, base.includeTypes, saved.includeTypes||{}),
-    points:Object.assign({}, base.points, saved.points||{})
-  });
-  const legacyProfile = normalizeModeSettings(merged, defaultModeSettings());
-  const storedProfiles = saved.modeSettings && typeof saved.modeSettings==='object' ? saved.modeSettings : {};
-  const modeSettings={};
-  LEARNING_MODE_KEYS.forEach(mode=>{
-    modeSettings[mode] = normalizeModeSettings(storedProfiles[mode] || legacyProfile, defaultModeSettings());
-  });
-  const activeMode = LEARNING_MODE_KEYS.includes(merged.mode) ? merged.mode : 'test';
-  Object.assign(merged, cloneModeSettings(modeSettings[activeMode]));
-  merged.mode = activeMode;
-  merged.modeSettings = modeSettings;
-  merged.uiFontSize = ['small','default','large'].includes(saved.uiFontSize) ? saved.uiFontSize : 'default';
-  merged.uiFontFamily = ['default','serif','sans'].includes(saved.uiFontFamily) ? saved.uiFontFamily : 'default';
-  return merged;
+  if(globalThis.SMC_CORE?.normalizeSettings) return globalThis.SMC_CORE.normalizeSettings(saved,{typeOrder:TYPE_ORDER,pointsByType:QuestionTypes,modes:LEARNING_MODE_KEYS,maxTime:TIME_LIMIT_MAX_MINUTES});
+  const base=defaultSettings(); if(!saved||typeof saved!=='object')return base;
+  const merged=Object.assign({},base,saved,{includeTypes:Object.assign({},base.includeTypes,saved.includeTypes||{}),points:Object.assign({},base.points,saved.points||{})});
+  const legacyProfile=normalizeModeSettings(merged,defaultModeSettings()),storedProfiles=saved.modeSettings&&typeof saved.modeSettings==='object'?saved.modeSettings:{},modeSettings={};
+  LEARNING_MODE_KEYS.forEach(mode=>modeSettings[mode]=normalizeModeSettings(storedProfiles[mode]||legacyProfile,defaultModeSettings()));
+  const activeMode=LEARNING_MODE_KEYS.includes(merged.mode)?merged.mode:'test'; Object.assign(merged,cloneModeSettings(modeSettings[activeMode])); merged.mode=activeMode; merged.modeSettings=modeSettings;
+  merged.uiFontSize=['small','default','large'].includes(saved.uiFontSize)?saved.uiFontSize:'default'; merged.uiFontFamily=['default','serif','sans'].includes(saved.uiFontFamily)?saved.uiFontFamily:'default'; return merged;
 }
 async function loadSettings(){
   const saved = await Store.getJSON(STORAGE_KEYS.settings, null);
