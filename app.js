@@ -877,6 +877,14 @@ const App = {
   notesFilter:{subject:'all',type:'all',bookmarked:false,search:''}
 };
 
+const legacyRouteNames=['load','setup','quiz','grading','report','stats','notes','settings','record','browse'];
+const legacyRouter=globalThis.SMC_CORE?.createRouter ? globalThis.SMC_CORE.createRouter({window,routes:Object.fromEntries(legacyRouteNames.map(name=>[name,{mount:()=>({destroy(){}})}])),onNotFound:()=>{}}) : null;
+if(legacyRouter){
+  globalThis.SMC_CORE.routerSync=legacyRouter;
+  legacyRouter.start();
+  window.addEventListener('hashchange',()=>{const route=legacyRouter.current().name;if(legacyRouteNames.includes(route)&&route!==App.view){App.view=route;render();}});
+}
+
 function defaultModeSettings(){
   if(globalThis.SMC_CORE?.defaultModeSettings) return globalThis.SMC_CORE.defaultModeSettings({typeOrder:TYPE_ORDER,pointsByType:QuestionTypes});
   const includeTypes={}; TYPE_ORDER.forEach(t=>includeTypes[t]=true); const points={}; TYPE_ORDER.forEach(t=>points[t]=QuestionTypes[t].defaultPoints);
@@ -1297,6 +1305,7 @@ function confirmModal(title, bodyHtml, onConfirm, opts={}){
    §8. 路由 / 顶部导航渲染
    ============================================================ */
 function render(){
+  if (globalThis.SMC_CORE?.routerSync && App.view && !['quiz','grading','report'].includes(App.view)) globalThis.SMC_CORE.routerSync.replace(App.view);
   if (['notes','stats','settings','setup','browse','record'].includes(App.view)) { cacheCurrentView(App.view); Store.setJSON(STORAGE_KEYS.currentView, App.view); if (App.view==='record' && App.recordDetailId) Store.setJSON(STORAGE_KEYS.recordDetailId, App.recordDetailId); }
   renderNav();
   document.body.classList.remove('view-swipe-active');

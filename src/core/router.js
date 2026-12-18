@@ -11,6 +11,12 @@ export function createRouter({ window: win = globalThis.window, routes = {}, onN
     if (win?.location) win.location.hash = path;
     return path;
   };
+  const replace = (name, ...params) => {
+    const path = `#/${[name, ...params].map(encodeURIComponent).join('/')}`;
+    if (win?.history?.replaceState) win.history.replaceState(null, '', path);
+    else if (win?.location) win.location.hash = path;
+    return path;
+  };
   const mount = () => {
     const route = parse();
     const component = routes[route.name];
@@ -21,5 +27,5 @@ export function createRouter({ window: win = globalThis.window, routes = {}, onN
     return true;
   };
   const start = () => { win?.addEventListener('hashchange', mount); mount(); return () => { win?.removeEventListener('hashchange', mount); active?.destroy?.(); active = null; }; };
-  return Object.freeze({ go, start, current: parse });
+  return Object.freeze({ go, replace, start, current: parse });
 }
