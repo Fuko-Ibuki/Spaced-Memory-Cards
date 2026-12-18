@@ -3707,11 +3707,7 @@ function buildSparkline(values){
     ${dots}
   </svg></div>`;
 }
-function aggregateByType(sessions){
-  const agg = {}; TYPE_ORDER.forEach(t=>agg[t]={score:0,maxScore:0});
-  sessions.forEach(s=>TYPE_ORDER.forEach(t=>{ const b=s.byType&&s.byType[t]; if(b){ agg[t].score+=b.score; agg[t].maxScore+=b.maxScore; } }));
-  return TYPE_ORDER.filter(t=>agg[t].maxScore>0).map(t=>({ type:t, pct:Math.round((agg[t].score/agg[t].maxScore)*100) }));
-}
+function aggregateByType(sessions){ return globalThis.SMC_PROGRESS?.aggregateByType?.(sessions,TYPE_ORDER) || []; }
 function findSessionRecord(id){
   return (App.progress.sessions||[]).find(s=>s.id===id) || (App.lastReport && App.lastReport.id===id ? App.lastReport : null);
 }

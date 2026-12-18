@@ -18,6 +18,7 @@ test('ESM bootstrap exports version and safely injects the legacy runtime once',
   assert.equal(scripts.length, 1);
   assert.equal(win.SMC_SRS.SRS_INTERVAL_DAYS.length, 8);
   assert.equal(typeof win.SMC_GRADING.gradeFillBlankParts, 'function');
+  assert.equal(typeof win.SMC_PROGRESS.aggregateByType, 'function');
   assert.equal(typeof win.SMC_NOTES.buildNotesVisibleSections, 'function');
   assert.equal(typeof win.SMC_NOTES.renderNotesToc, 'function');
   assert.equal(typeof win.SMC_NOTES.renderNotesSections, 'function');
