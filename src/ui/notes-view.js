@@ -732,6 +732,30 @@ export function highlightNoteSearchMatch(target, query, { document = globalThis.
   }, 3200);
 }
 
+/** Bind keyboard, picker, and local drop interactions for the initial notes importer. */
+export function bindNotesImport(container, { onFiles = () => {} } = {}) {
+  const dropzone = container.querySelector('#notes-dropzone');
+  const input = container.querySelector('#notes-file-input');
+  if (!dropzone || !input) return false;
+  const choose = () => input.click();
+  const pick = container.querySelector('#pick-notes-file-btn');
+  if (pick) pick.onclick = (event) => { event.stopPropagation(); choose(); };
+  dropzone.onclick = (event) => { if (event.target !== input) choose(); };
+  dropzone.onkeydown = (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); } };
+  input.onchange = (event) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length) onFiles(files);
+    event.target.value = '';
+  };
+  ['dragenter', 'dragover'].forEach((type) => dropzone.addEventListener(type, (event) => { event.preventDefault(); dropzone.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach((type) => dropzone.addEventListener(type, (event) => { event.preventDefault(); dropzone.classList.remove('dragover'); }));
+  dropzone.addEventListener('drop', (event) => {
+    const files = Array.from(event.dataTransfer?.files || []).filter((file) => /\.(html?|zip)$/i.test(file.name || ''));
+    if (files.length) onFiles(files);
+  });
+  return true;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

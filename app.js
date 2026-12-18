@@ -4033,17 +4033,9 @@ function normalizeStoredNoteSvgs(pack){
   return changed;
 }
 function bindNotesImport(container){
-  const dz=container.querySelector('#notes-dropzone'), input=container.querySelector('#notes-file-input');
-  if (!dz||!input) return;
-  const choose=()=>input.click();
-  const pick=container.querySelector('#pick-notes-file-btn');
-  if (pick) pick.onclick=e=>{ e.stopPropagation(); choose(); };
-  dz.onclick=e=>{ if(e.target!==input) choose(); };
-  dz.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault(); choose();} };
-  input.onchange=e=>{ if(e.target.files.length) Promise.all(Array.from(e.target.files).map(handleNotesImportFile)); e.target.value=''; };
-  ['dragenter','dragover'].forEach(type=>dz.addEventListener(type,e=>{e.preventDefault(); dz.classList.add('dragover');}));
-  ['dragleave','drop'].forEach(type=>dz.addEventListener(type,e=>{e.preventDefault(); dz.classList.remove('dragover');}));
-  dz.addEventListener('drop',e=>{ if(e.dataTransfer.files?.length) Promise.all(Array.from(e.dataTransfer.files).filter(file=>/\.(html?|zip)$/i.test(file.name||'')).map(handleNotesImportFile)); });
+  return globalThis.SMC_NOTES?.bindNotesImport?.(container,{
+    onFiles:(files)=>Promise.all(files.map(handleNotesImportFile))
+  });
 }
 function renderSettingsView(container){
   if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render("settings",container)) return;

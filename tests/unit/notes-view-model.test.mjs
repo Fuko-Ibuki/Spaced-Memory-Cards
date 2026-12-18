@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesPageDrop, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, highlightNoteSearchMatch, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
+import { applyNoteHighlight, bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesImport, bindNotesMoreMenu, bindNotesPageDrop, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, clearPendingNotesTocBookmarks, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, highlightNoteSearchMatch, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, restoreNotesHighlights, showNotesCalendar, toggleNoteHighlightSelection, toggleNotesBookmark, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -431,4 +431,20 @@ test('note search highlight clears transient matches for an empty query', () => 
   const target={querySelector:()=>root};
   highlightNoteSearchMatch(target,'  ',{document:{createTextNode:(text)=>({text})},createWalker:()=>{throw new Error('walker should not run')}});
   assert.deepEqual(replacements,[{text:'hit'}]);
+});
+
+test('notes importer supports keyboard selection and filters local drops', () => {
+  const calls=[]; const events={}; let clicks=0;
+  const input={click:()=>clicks++,onchange:null,value:'',files:[]};
+  const pick={onclick:null};
+  const dropzone={onclick:null,onkeydown:null,addEventListener:(type,handler)=>{events[type]=handler;},classList:{add(){},remove(){}}};
+  const container={querySelector:(selector)=>({'#notes-dropzone':dropzone,'#notes-file-input':input,'#pick-notes-file-btn':pick}[selector])};
+  assert.equal(bindNotesImport(container,{onFiles:(files)=>calls.push(files.map(file=>file.name))}),true);
+  dropzone.onkeydown({key:'Enter',preventDefault(){}});
+  assert.equal(clicks,1);
+  input.onchange({target:{files:[{name:'selected.html'}],value:'selected.html'}});
+  assert.deepEqual(calls,[['selected.html']]);
+  assert.equal(input.value,'');
+  events.drop({preventDefault(){},dataTransfer:{files:[{name:'valid.htm'},{name:'invalid.txt'},{name:'notes.zip'}]}});
+  assert.deepEqual(calls[1],['valid.htm','notes.zip']);
 });
