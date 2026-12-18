@@ -4063,7 +4063,7 @@ function renderNotesView(container){
   if(globalThis.SMC_VIEWS?.render && globalThis.SMC_VIEWS.render('notes',container)) return;
   renderNotesViewLegacy(container);
 }
-function bindNotesBookmarkControl(btn){ btn.onclick=event=>{ event.preventDefault(); event.stopPropagation(); toggleNotesBookmark(btn.dataset.noteBookmark, btn); }; btn.onkeydown=event=>{ if(event.key==='Enter'||event.key===' '){ event.preventDefault(); event.stopPropagation(); toggleNotesBookmark(btn.dataset.noteBookmark, btn); } }; }
+function bindNotesBookmarkControl(btn){ globalThis.SMC_NOTES?.bindNotesBookmarkControl?.(btn,toggleNotesBookmark); }
 function clearPendingNotesTocBookmarks(exceptId=''){ document.querySelectorAll('.notes-toc-bookmark[data-note-pending-cancel="true"]').forEach(marker=>{ if (exceptId && marker.dataset.noteBookmark===exceptId) return; marker.remove(); }); }
 function updateNotesHeadingClearance(){
   const layout=document.querySelector('.notes-layout'), button=document.querySelector('.notes-toc.collapsed .notes-toc-action'), more=document.querySelector('.notes-more-btn');
@@ -4108,9 +4108,8 @@ function alignNotesTocToItem(id){ const body=document.querySelector('.notes-toc-
 async function toggleNotesBookmark(id, button){
   if (!id) return;
   clearPendingNotesTocBookmarks(id);
-  if (App.notesBookmarks.has(id)) App.notesBookmarks.delete(id); else App.notesBookmarks.add(id);
+  const on=globalThis.SMC_NOTES?.toggleNoteBookmark?.(App.notesBookmarks,id) ?? (App.notesBookmarks.has(id) ? (App.notesBookmarks.delete(id),false) : (App.notesBookmarks.add(id),true));
   await Store.setJSON(STORAGE_KEYS.notesBookmarks, [...App.notesBookmarks]);
-  const on=App.notesBookmarks.has(id);
   if (App.notesTocFavoritesOnly&&!on){ render(); return; }
   const fromToc=Boolean(button?.classList?.contains('notes-toc-bookmark'));
   document.querySelectorAll('[data-note-bookmark]').forEach(control=>{ if(control.dataset.noteBookmark!==id) return; control.classList.toggle('on',on); control.setAttribute('aria-pressed',String(on)); control.setAttribute('title',on?'取消收藏':'收藏'); if(control.classList.contains('note-bookmark-btn')){ const title=control.closest('.note-card')?.querySelector('h3')?.textContent?.trim()||''; control.setAttribute('aria-label',`${on?'取消收藏':'收藏'}：${title}`); } });

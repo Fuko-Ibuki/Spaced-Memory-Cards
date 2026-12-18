@@ -20,6 +20,19 @@ export function renderNotesSections(sections, { escapeHtml = String, isArticleLi
   }).join('');
 }
 
+/** Bind an accessible bookmark control without coupling it to application storage. */
+export function bindNotesBookmarkControl(button, toggleBookmark) {
+  const activate = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    toggleBookmark(button.dataset.noteBookmark, button);
+  };
+  button.onclick = activate;
+  button.onkeydown = (event) => {
+    if (event.key === 'Enter' || event.key === ' ') activate(event);
+  };
+}
+
 /** Transitional notes renderer adapter; legacy interactions are injected until extracted. */
 export function renderNotesView(container, ctx = {}) {
   if (typeof ctx.renderLegacyNotesView !== 'function') throw new TypeError('Legacy notes renderer is required');

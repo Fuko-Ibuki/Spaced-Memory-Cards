@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildNotesVisibleSections } from '../../src/domain/notes/view-model.js';
-import { renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
+import { buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
+import { bindNotesBookmarkControl, renderNotesSections, renderNotesToc } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -46,4 +46,20 @@ test('notes content renderer preserves section/article order and renders linked 
   assert.match(html,/data-note-test="a1"/);
   assert.match(html,/class="note-bookmark-btn on"/);
   assert.match(html,/<div class="note-rich"><p>正文<\/p><\/div>/);
+});
+
+test('bookmark state toggles by ID and button supports click and keyboard activation', () => {
+  const bookmarks = new Set();
+  assert.equal(toggleNoteBookmark(bookmarks,'n1'),true);
+  assert.equal(toggleNoteBookmark(bookmarks,'n1'),false);
+  assert.deepEqual([...bookmarks],[]);
+  const handlers = {};
+  const button = { dataset:{noteBookmark:'n2'}, onclick:null, onkeydown:null };
+  const events=[];
+  bindNotesBookmarkControl(button,(id)=>events.push(id));
+  const event={preventDefault(){},stopPropagation(){},key:'Enter'};
+  button.onclick(event);
+  button.onkeydown(event);
+  button.onkeydown({...event,key:'Escape'});
+  assert.deepEqual(events,['n2','n2']);
 });

@@ -17,3 +17,11 @@ export function buildNotesVisibleSections(pack, { sourceFilter = 'all', favorite
   }
   return { sections, groups };
 }
+
+/** Toggle one stable note ID in a bookmark set and return its new state. */
+export function toggleNoteBookmark(bookmarks, id) {
+  if (!(bookmarks instanceof Set) || !id) return false;
+  if (bookmarks.has(id)) bookmarks.delete(id);
+  else bookmarks.add(id);
+  return bookmarks.has(id);
+}
