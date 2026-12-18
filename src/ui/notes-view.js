@@ -393,6 +393,62 @@ export function bindNotesHeadingClearance({ window = globalThis.window, requestF
   return schedule;
 }
 
+/** Map a flattened text offset and length back to a DOM Range. */
+export function getNoteRangeAtTextOffset(root, start, length, { document = globalThis.document, createWalker } = {}) {
+  const walker = createWalker(root);
+  let node;
+  let offset = 0;
+  while ((node = walker.nextNode())) {
+    const end = offset + node.nodeValue.length;
+    if (start >= offset && start <= end) {
+      const range = document.createRange();
+      range.setStart(node, Math.max(0, start - offset));
+      let endNode = node;
+      let endOffset = Math.min(node.nodeValue.length, Math.max(0, start - offset) + length);
+      let remaining = length - (endOffset - (start - offset));
+      while (remaining > 0 && (endNode = walker.nextNode())) {
+        const take = Math.min(endNode.nodeValue.length, remaining);
+        endOffset = take;
+        remaining -= take;
+      }
+      if (remaining <= 0) {
+        range.setEnd(endNode, endOffset);
+        return range;
+      }
+    }
+    offset = end;
+  }
+  return null;
+}
+
+/** Return a text node's flattened offset within a rich note body. */
+export function getNoteTextOffset(root, target, offset, { createWalker } = {}) {
+  const walker = createWalker(root);
+  let node;
+  let total = 0;
+  while ((node = walker.nextNode())) {
+    if (node === target) return total + offset;
+    total += node.nodeValue.length;
+  }
+  return total;
+}
+
+/** Count selected text characters across text nodes in a rich note body. */
+export function getNoteSelectedTextLength(root, range, { createWalker } = {}) {
+  const walker = createWalker(root);
+  let node;
+  let total = 0;
+  while ((node = walker.nextNode())) {
+    try {
+      if (!range.intersectsNode(node)) continue;
+      const start = node === range.startContainer ? range.startOffset : 0;
+      const end = node === range.endContainer ? range.endOffset : node.nodeValue.length;
+      if (end > start) total += end - start;
+    } catch {}
+  }
+  return total;
+}
+
 /** Add persistent zoom toggles to note figures and standalone media blocks. */
 export function bindNotesImageZoom(container, { App, Store, storageKey, window = globalThis.window, document = globalThis.document }) {
   const cards = [...container.querySelectorAll('.note-card')];

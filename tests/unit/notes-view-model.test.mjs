@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNotesPageModel, buildNotesVisibleSections, toggleNoteBookmark } from '../../src/domain/notes/view-model.js';
-import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, showNotesCalendar, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
+import { bindNotesBackToTop, bindNotesBookmarkControl, bindNotesCalendarButton, bindNotesFilterControls, bindNotesHighlightControls, bindNotesHeadingClearance, bindNotesImageZoom, bindNotesMoreMenu, bindNotesTocControls, bindNotesTocNavigation, buildNotesCalendar, createNotesScrollController, getNoteRangeAtTextOffset, getNoteSelectedTextLength, getNoteTextOffset, getNotesCalendarDateKey, getNotesReadingDate, renderNotesFilterMenu, renderNotesMoreMenu, renderNotesPage, renderNotesSections, renderNotesToc, showNotesCalendar, updateNotesHeadingClearance } from '../../src/ui/notes-view.js';
 
 const pack = { subject:'微分方程', sections:[
   { id:'s1', chapterTitle:'第一章', sourceSubject:'微分方程', title:'方程', articles:[{id:'a',title:'解法'},{id:'b',title:'存在性'}] },
@@ -345,4 +345,16 @@ test('notes heading clearance aligns sticky offset and toggles overlaps', () => 
   assert.equal(layout.style.value,'84px');
   assert.equal(classes.has('needs-toc-clearance'),true);
   assert.equal(classes.has('needs-more-clearance'),false);
+});
+
+test('note highlight offsets map ranges and selected lengths across text nodes', () => {
+  const first={nodeValue:'abc'}; const second={nodeValue:'defg'}; const nodes=[first,second];
+  const createWalker=()=>{let index=0;return{nextNode:()=>nodes[index++]||null};};
+  const calls=[]; const document={createRange:()=>({setStart:(node,offset)=>calls.push(['start',node,offset]),setEnd:(node,offset)=>calls.push(['end',node,offset])})};
+  const range=getNoteRangeAtTextOffset({},2,4,{document,createWalker});
+  assert.ok(range);
+  assert.deepEqual(calls,[['start',first,2],['end',second,3]]);
+  assert.equal(getNoteTextOffset({},second,2,{createWalker}),5);
+  const selected={startContainer:first,startOffset:1,endContainer:second,endOffset:2,intersectsNode:()=>true};
+  assert.equal(getNoteSelectedTextLength({},selected,{createWalker}),4);
 });

@@ -3954,23 +3954,16 @@ async function toggleNotesBookmark(id, button){
   const tocLink=[...document.querySelectorAll('.notes-toc-link')].find(link=>link.dataset.noteTarget===`note-${id}`);
   if (tocLink){ const marker=tocLink.querySelector('.notes-toc-bookmark'); if (on&&!marker){ const next=document.createElement('span'); next.className='notes-toc-bookmark on'; next.dataset.noteBookmark=id; next.setAttribute('role','button'); next.tabIndex=0; next.title='取消收藏'; next.setAttribute('aria-label',`取消收藏：${tocLink.textContent.trim()}`); next.setAttribute('aria-pressed','true'); next.innerHTML=noteBookmarkIcon(); bindNotesBookmarkControl(next); tocLink.prepend(next); } else if (on&&marker){ marker.classList.add('on'); marker.removeAttribute('data-note-pending-cancel'); marker.setAttribute('aria-pressed','true'); marker.setAttribute('title','取消收藏'); } else if (!on&&marker){ if (fromToc){ marker.classList.remove('on'); marker.dataset.notePendingCancel='true'; marker.setAttribute('aria-pressed','false'); marker.setAttribute('title','收藏'); } else marker.remove(); } }
 }
+function createNoteTextWalker(root){ return document.createTreeWalker(root,NodeFilter.SHOW_TEXT); }
 function noteRangeAtTextOffset(root,start,length){
-  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-  let node,offset=0;
-  while(node=walker.nextNode()){
-    const end=offset+node.nodeValue.length;
-    if(start>=offset&&start<=end){
-      const range=document.createRange(); range.setStart(node,Math.max(0,start-offset));
-      let endNode=node,endOffset=Math.min(node.nodeValue.length,Math.max(0,start-offset)+length),remaining=length-(endOffset-(start-offset));
-      while(remaining>0&&(endNode=walker.nextNode())){ const take=Math.min(endNode.nodeValue.length,remaining); endOffset=take; remaining-=take; }
-      if(remaining<=0){ range.setEnd(endNode,endOffset); return range; }
-    }
-    offset=end;
-  }
-  return null;
+  return globalThis.SMC_NOTES?.getNoteRangeAtTextOffset?.(root,start,length,{document,createWalker:createNoteTextWalker}) || null;
 }
-function noteTextOffset(root,container,offset){ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let node,total=0; while(node=walker.nextNode()){ if(node===container) return total+offset; total+=node.nodeValue.length; } return total; }
-function noteSelectedTextLength(root,range){ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let node,total=0; while(node=walker.nextNode()){ try{ if(!range.intersectsNode(node)) continue; let start=node===range.startContainer?range.startOffset:0, end=node===range.endContainer?range.endOffset:node.nodeValue.length; if(end>start) total+=end-start; }catch(error){} } return total; }
+function noteTextOffset(root,container,offset){
+  return globalThis.SMC_NOTES?.getNoteTextOffset?.(root,container,offset,{createWalker:createNoteTextWalker}) ?? 0;
+}
+function noteSelectedTextLength(root,range){
+  return globalThis.SMC_NOTES?.getNoteSelectedTextLength?.(root,range,{createWalker:createNoteTextWalker}) ?? 0;
+}
 function restoreNoteHighlights(container){
   Object.entries(App.notesHighlights||{}).forEach(([id,records])=>{
     const root=container.querySelector(`#note-${CSS.escape(id)} .note-rich`); if(!root) return;
