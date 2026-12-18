@@ -10,12 +10,13 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const selection = await import('./domain/deck/selection.js');
   const router = await import('./core/router.js');
   const store = await import('./core/store.js');
+  const settings = await import('./core/settings.js');
   win.SMC_SRS = srs;
   win.SMC_GRADING = grading;
   win.SMC_STORAGE = storage;
   win.SMC_NOTES = notes;
   win.SMC_SELECTION = selection;
-  win.SMC_CORE = { ...router, ...store };
+  win.SMC_CORE = { ...router, ...store, ...settings };
   if (!doc.querySelector('script[data-smc-legacy]')) {
     const script = doc.createElement('script');
     script.dataset.smcLegacy = 'true';
