@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
+import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
 import { recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
@@ -60,4 +60,11 @@ test('progress export removes deleted sessions and rebuilds derived collections'
   assert.deepEqual(result.reviewBook,{d:['q1']});
   assert.deepEqual(result.wrongBook,{d:['q1']});
   assert.equal(input.sessions.length,2);
+});
+
+test('session history merge deduplicates, filters deleted IDs, sorts newest first, and caps rows', () => {
+  const existing = [{id:'old',startedAt:1},{id:'deleted',startedAt:4},{id:'shared',startedAt:2}];
+  const incoming = [{id:'shared',startedAt:8},{id:'new',startedAt:5},{id:'revived',startedAt:6}];
+  const merged = mergeSessionHistory(existing,incoming,['deleted'],['revived'],2);
+  assert.deepEqual(merged,{sessions:[{id:'new',startedAt:5},{id:'shared',startedAt:2}],deletedSessionIds:['deleted','revived'],addedCount:1});
 });

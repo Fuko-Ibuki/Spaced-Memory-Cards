@@ -4057,17 +4057,10 @@ async function importConfigObj(incoming, opts={}){
 }
 async function importHistoryObj(progressObj, opts={}){
   if (!progressObj || !Array.isArray(progressObj.sessions)) throw new Error('文件内容不是合法的学习记录');
-  const deletedIds = new Set([...(App.progress.deletedSessionIds||[]), ...(progressObj.deletedSessionIds||[])]);
-  App.progress.deletedSessionIds = [...deletedIds];
-  const incomingSessions = progressObj.sessions;
-  const existingIds = new Set(App.progress.sessions.map(s=>s.id));
-  const newOnes = incomingSessions.filter(s=>s && s.id && !deletedIds.has(s.id) && !existingIds.has(s.id));
-  const merged = App.progress.sessions
-    .filter(s=>s && s.id && !deletedIds.has(s.id))
-    .concat(newOnes)
-    .sort((a,b)=>b.startedAt-a.startedAt)
-    .slice(0,300);
-  App.progress.sessions = merged;
+  const mergedHistory=globalThis.SMC_PROGRESS.mergeSessionHistory(App.progress.sessions,progressObj.sessions,
+    App.progress.deletedSessionIds,progressObj.deletedSessionIds,300);
+  App.progress.deletedSessionIds=mergedHistory.deletedSessionIds;
+  App.progress.sessions=mergedHistory.sessions;
   const notebookFallback = progressObj.notebooks || {};
   const reviewSource = Object.assign({}, notebookFallback.reviewBook || {}, progressObj.reviewBook || {});
   const wrongSource = Object.assign({}, notebookFallback.wrongBook || {}, progressObj.wrongBook || {});
@@ -4091,7 +4084,7 @@ async function importHistoryObj(progressObj, opts={}){
   });
   rebuildProgressDerivedState();
   await saveProgress();
-  if (!opts.silent) toast(`已导入并合并 ${newOnes.length} 条新记录`, {icon:'✅'});
+  if (!opts.silent) toast(`已导入并合并 ${mergedHistory.addedCount} 条新记录`, {icon:'✅'});
 }
 async function importDeckRegistry(registry){
   if (!Array.isArray(registry)) return;

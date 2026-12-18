@@ -84,3 +84,15 @@ export function sanitizeProgressForExport(progress, { deepClone, recomputeStreak
   output.wrongBook = deriveWrongBook(output.sessions, output.wrongBook);
   return output;
 }
+
+/** Merge imported sessions without resurrecting deleted IDs or duplicating history. */
+export function mergeSessionHistory(existingSessions, incomingSessions, deletedSessionIds = [], incomingDeletedIds = [], limit = 300) {
+  const deletedIds = new Set([...(deletedSessionIds || []), ...(incomingDeletedIds || [])]);
+  const existing = Array.isArray(existingSessions) ? existingSessions : [];
+  const incoming = Array.isArray(incomingSessions) ? incomingSessions : [];
+  const existingIds = new Set(existing.map((session) => session?.id).filter(Boolean));
+  const added = incoming.filter((session) => session?.id && !deletedIds.has(session.id) && !existingIds.has(session.id));
+  const sessions = existing.filter((session) => session?.id && !deletedIds.has(session.id))
+    .concat(added).sort((left, right) => (right.startedAt || 0) - (left.startedAt || 0)).slice(0, Math.max(0, limit));
+  return { sessions, deletedSessionIds:[...deletedIds], addedCount:added.length };
+}
