@@ -18,6 +18,22 @@ export function buildNotesVisibleSections(pack, { sourceFilter = 'all', favorite
   return { sections, groups };
 }
 
+/** Apply the notes page's complete user filter set while preserving source order. */
+export function filterNotesSections(sections, { subject = 'all', types = 'all', bookmarked = false, query = '', bookmarks = new Set() } = {}) {
+  const selectedTypes = types === 'all' || types == null ? null : new Set(Array.isArray(types) ? types : [types]);
+  const normalizedQuery = String(query || '').trim().toLocaleLowerCase();
+  return (sections || []).map((section) => {
+    const sectionSubject = String(section.sourceSubject || '').trim();
+    if (subject !== 'all' && sectionSubject !== String(subject).trim()) return null;
+    const articles = (section.articles || []).filter((article) => {
+      if (selectedTypes && !selectedTypes.has(article.type || 'concept')) return false;
+      if (bookmarked && !bookmarks.has(article.id)) return false;
+      return true;
+    });
+    return articles.length ? { ...section, articles } : null;
+  }).filter(Boolean);
+}
+
 /** Toggle one stable note ID in a bookmark set and return its new state. */
 export function toggleNoteBookmark(bookmarks, id) {
   if (!(bookmarks instanceof Set) || !id) return false;
@@ -42,10 +58,26 @@ export function buildNotesPageModel(pack, state = {}) {
   const selectedTypes = Array.isArray(notesFilter.type) ? notesFilter.type : (notesFilter.type === 'all' || !notesFilter.type ? types : [notesFilter.type]);
   const favoritesOnly = Boolean(state.notesTocFavoritesOnly);
   const visible = buildNotesVisibleSections(pack, { sourceFilter, favoritesOnly, bookmarks:state.notesBookmarks || new Set() });
+  let filteredSections = filterNotesSections(visible.sections, {
+    subject:notesFilter.subject || 'all', types:selectedTypes, bookmarked:Boolean(notesFilter.bookmarked),
+    query:'', bookmarks:state.notesBookmarks || new Set()
+  });
+  const query = (notesFilter.search || '').trim().toLocaleLowerCase();
+  if (query) filteredSections = filteredSections.map((section) => ({
+    ...section,
+    articles:section.articles.filter((article) => `${article.title || ''} ${article.body || ''}`.toLocaleLowerCase().includes(query)),
+  })).filter((section) => section.articles.length);
+  const visibleGroups = [];
+  for (const section of filteredSections) {
+    const title = section.chapterTitle || '笔记';
+    let group = visibleGroups.find((item) => item.title === title);
+    if (!group) { group = { title, sections:[] }; visibleGroups.push(group); }
+    group.sections.push(section);
+  }
   return {
     notesFilter, sourceFilter, noteSources, subjects, types, selectedTypes,
-    query:(notesFilter.search || '').trim().toLocaleLowerCase(), favoritesOnly,
-    filteredSections:visible.sections, visibleTocGroups:visible.groups,
+    query, favoritesOnly,
+    filteredSections, visibleTocGroups:visibleGroups,
     tocCollapsed:Boolean(state.notesTocCollapsed),
   };
 }
