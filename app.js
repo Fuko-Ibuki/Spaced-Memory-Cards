@@ -1888,19 +1888,7 @@ function gradeFlashcardRating(card, ratingKey){
 }
 function ratingLabel(key){ return {again:'完全不会',hard:'有点模糊',good:'基本记得',easy:'完全掌握'}[key] || key; }
 function resultStatus(r){
-  if (r && r.ratingKey){
-    if (r.ratingKey==='easy') return 'ok';
-    if (r.ratingKey==='hard') return 'mid';
-    if (r.ratingKey==='good') return 'good';
-    if (r.ratingKey==='again') return 'no';
-  }
-  if (r && typeof r.blankCorrectCount==='number' && typeof r.blankTotal==='number'){
-    if (r.blankCorrectCount>=r.blankTotal) return 'ok';
-    if (r.blankCorrectCount>0) return 'mid';
-    return 'no';
-  }
-  if (typeof r.pct==='number') return r.pct>=80 ? 'ok' : (r.pct>=50 ? 'mid' : 'no');
-  return r.isCorrect ? 'ok' : 'no';
+  return globalThis.SMC_SESSION.resultStatus(r);
 }
 function recordResult(card,gradeInfo){
   const session=App.session;
@@ -1929,7 +1917,7 @@ function finalizeGradingEntry(entry, ratingKey){
   entry.graded = true;
 }
 function isUnansweredDisplay(value){
-  return (Array.isArray(value)?value:[value]).map(s=>String(s).trim()).every(s=>!s || s==='(未作答)');
+  return globalThis.SMC_SESSION.isUnansweredDisplay(value);
 }
 
 /* ============================================================
@@ -2123,39 +2111,10 @@ function finishQuizPhase(){
   render();
 }
 function buildRecordFromSession(sess, opts={}){
-  const endedAt = opts.endedAt || Date.now();
-  const byType = {};
-  TYPE_ORDER.forEach(t=>{ byType[t] = { correct:0, mid:0, total:0, score:0, maxScore:0 }; });
-  let score=0, maxScore=0;
-  const gradedResults = sess.results.filter(r=>r.graded!==false);
-  gradedResults.forEach(r=>{
-    score += r.scoreEarned||0; maxScore += r.maxScore||0;
-    const b = byType[r.type];
-    b.total++; b.score += r.scoreEarned||0; b.maxScore += r.maxScore||0;
-    const status = resultStatus(r);
-    if (status==='ok') b.correct++; else if (status==='mid' || status==='good') b.mid++;
+  return globalThis.SMC_SESSION.buildSessionRecord(sess,{
+    deck:App.deck,typeOrder:TYPE_ORDER,id:opts.id||Utils.uid('sess'),
+    endedAt:opts.endedAt??Date.now(),partial:opts.partial,snapshotQuestion
   });
-  return {
-    id: opts.id || Utils.uid('sess'), deckId:App.deck.id, deckTitle:App.deck.meta.title, mode:sess.mode,
-    startedAt:sess.startedAt, endedAt, durationMs:endedAt-sess.startedAt,
-    totalQuestions:gradedResults.length,
-    score:Math.round(score*100)/100, maxScore:Math.round(maxScore*100)/100,
-    percentage: maxScore>0 ? Math.round((score/maxScore)*1000)/10 : 0,
-    byType,
-    partial:!!opts.partial,
-    sourceScope:sess.sourceScope||'all',
-    chapterFilter:sess.chapterFilter||'all',
-    paperUids:(sess.paperUids||[]).slice(),
-    questionSnapshots:(sess.questionSnapshots||[]).map(snapshotQuestion),
-    details: gradedResults.map(r=>({
-      uid:r.uid, type:r.type, chapter:r.chapter||'', question:r.question,
-      userAnswer:r.userAnswerDisplay, correctAnswer:r.correctAnswerDisplay,
-      status:resultStatus(r), pct:typeof r.pct==='number'?r.pct:undefined, ratingKey:r.ratingKey,
-      unanswered:isUnansweredDisplay(r.userAnswerDisplay), scoreEarned:r.scoreEarned, maxScore:r.maxScore,
-      blankCorrectCount:typeof r.blankCorrectCount==='number'?r.blankCorrectCount:undefined,
-      blankTotal:typeof r.blankTotal==='number'?r.blankTotal:undefined
-    }))
-  };
 }
 function recordContextLabel(record){
   const modeTitle = (MODE_INFO[record.mode] && MODE_INFO[record.mode].title) || record.mode || '学习';

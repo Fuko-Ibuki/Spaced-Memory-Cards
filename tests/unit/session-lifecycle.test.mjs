@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advanceSession, appendResult, createSession } from '../../src/domain/session/lifecycle.js';
+import { advanceSession, appendResult, buildSessionRecord, createSession } from '../../src/domain/session/lifecycle.js';
 
 test('session factory initializes a resumable study state from injected inputs', () => {
   const queue = [{ uid: 'q1', question: 'A' }];
@@ -23,4 +23,23 @@ test('result recording updates by uid and lifecycle advancement requeues or fini
   session.queue = [{ uid: 'last' }]; session.mode = 'test';
   assert.equal(advanceSession(session).finished, true);
   assert.equal(session.answeredStack.at(-1).uid, 'last');
+});
+
+test('session record projection calculates per-type totals and omits pending subjective rows', () => {
+  const record = buildSessionRecord({
+    mode:'test', startedAt:10, sourceScope:'chapter', chapterFilter:'A', paperUids:['q1'],
+    questionSnapshots:[{uid:'q1'}],
+    results:[
+      {uid:'q1', type:'singleChoice', scoreEarned:2, maxScore:2, pct:100, userAnswerDisplay:'B', correctAnswerDisplay:'B'},
+      {uid:'q2', type:'fillInTheBlank', scoreEarned:1, maxScore:2, blankCorrectCount:1, blankTotal:2, userAnswerDisplay:['x'], correctAnswerDisplay:'x / y'},
+      {uid:'pending', type:'essay', graded:false}
+    ]
+  }, { deck:{id:'d1', meta:{title:'D'}}, typeOrder:['singleChoice','fillInTheBlank'], id:'s1', endedAt:30, snapshotQuestion:(q)=>({...q, frozen:true}) });
+  assert.equal(record.durationMs, 20);
+  assert.equal(record.percentage, 75);
+  assert.equal(record.totalQuestions, 2);
+  assert.deepEqual(record.byType.singleChoice, {correct:1, mid:0, total:1, score:2, maxScore:2});
+  assert.equal(record.details[1].status, 'mid');
+  assert.equal(record.details[1].unanswered, false);
+  assert.deepEqual(record.questionSnapshots, [{uid:'q1', frozen:true}]);
 });

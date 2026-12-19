@@ -22,6 +22,63 @@ export function appendResult(session, card, gradeInfo) {
   return result;
 }
 
+export function resultStatus(result) {
+  if (result?.ratingKey) {
+    if (result.ratingKey === 'easy') return 'ok';
+    if (result.ratingKey === 'hard') return 'mid';
+    if (result.ratingKey === 'good') return 'good';
+    if (result.ratingKey === 'again') return 'no';
+  }
+  if (typeof result?.blankCorrectCount === 'number' && typeof result.blankTotal === 'number') {
+    if (result.blankCorrectCount >= result.blankTotal) return 'ok';
+    if (result.blankCorrectCount > 0) return 'mid';
+    return 'no';
+  }
+  if (typeof result?.pct === 'number') return result.pct >= 80 ? 'ok' : result.pct >= 50 ? 'mid' : 'no';
+  return result?.isCorrect ? 'ok' : 'no';
+}
+
+export function isUnansweredDisplay(value) {
+  return (Array.isArray(value) ? value : [value]).map((item) => String(item).trim())
+    .every((item) => !item || item === '(未作答)');
+}
+
+export function buildSessionRecord(session, {
+  deck, typeOrder = [], id, endedAt = Date.now(), partial = false, snapshotQuestion = (question) => ({ ...question })
+} = {}) {
+  if (!session || !deck) throw new TypeError('A session and deck are required');
+  const byType = Object.fromEntries(typeOrder.map((type) => [type, { correct:0, mid:0, total:0, score:0, maxScore:0 }]));
+  const results = (Array.isArray(session.results) ? session.results : []).filter((result) => result?.graded !== false);
+  let score = 0, maxScore = 0;
+  for (const result of results) {
+    const earned = Number(result.scoreEarned) || 0, possible = Number(result.maxScore) || 0;
+    score += earned; maxScore += possible;
+    const type = byType[result.type] || (byType[result.type] = { correct:0, mid:0, total:0, score:0, maxScore:0 });
+    type.total += 1; type.score += earned; type.maxScore += possible;
+    const status = resultStatus(result);
+    if (status === 'ok') type.correct += 1;
+    else if (status === 'mid' || status === 'good') type.mid += 1;
+  }
+  return {
+    id, deckId:deck.id, deckTitle:deck.meta?.title, mode:session.mode,
+    startedAt:session.startedAt, endedAt, durationMs:endedAt - session.startedAt,
+    totalQuestions:results.length,
+    score:Math.round(score * 100) / 100, maxScore:Math.round(maxScore * 100) / 100,
+    percentage:maxScore > 0 ? Math.round((score / maxScore) * 1000) / 10 : 0,
+    byType, partial:Boolean(partial), sourceScope:session.sourceScope || 'all', chapterFilter:session.chapterFilter || 'all',
+    paperUids:(session.paperUids || []).slice(),
+    questionSnapshots:(session.questionSnapshots || []).map(snapshotQuestion),
+    details:results.map((result) => ({
+      uid:result.uid, type:result.type, chapter:result.chapter || '', question:result.question,
+      userAnswer:result.userAnswerDisplay, correctAnswer:result.correctAnswerDisplay,
+      status:resultStatus(result), pct:typeof result.pct === 'number' ? result.pct : undefined, ratingKey:result.ratingKey,
+      unanswered:isUnansweredDisplay(result.userAnswerDisplay), scoreEarned:result.scoreEarned, maxScore:result.maxScore,
+      blankCorrectCount:typeof result.blankCorrectCount === 'number' ? result.blankCorrectCount : undefined,
+      blankTotal:typeof result.blankTotal === 'number' ? result.blankTotal : undefined
+    }))
+  };
+}
+
 export function advanceSession(session, { requeue = false, delay = 3, now = Date.now } = {}) {
   if (!session || session.transitionLocked) return { advanced: false, finished: false };
   session.transitionLocked = true;
