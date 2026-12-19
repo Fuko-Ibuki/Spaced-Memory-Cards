@@ -1,3 +1,5 @@
+import { deriveProgressTotals } from './statistics.js';
+
 /** Rebuild consecutive-day learning streaks from session timestamps. */
 export function advanceStreak(streakState, nowTs, { dateKey } = {}) {
   if (typeof dateKey !== 'function') throw new TypeError('dateKey is required');
@@ -31,4 +33,13 @@ export function recomputeStreakFromSessions(sessions, { dateKey, today, yesterda
   const lastDate = days.at(-1) || null;
   if (lastDate !== today && lastDate !== yesterday) current = 0;
   return { current, longest, lastDate };
+}
+
+/** Rebuild all session-derived overview fields from the same history snapshot. */
+export function deriveProgressState(sessions, { dateKey, today, yesterday } = {}) {
+  const history = Array.isArray(sessions) ? sessions : [];
+  return {
+    ...deriveProgressTotals(history),
+    streak:recomputeStreakFromSessions(history, { dateKey, today, yesterday })
+  };
 }

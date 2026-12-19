@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
-import { advanceStreak, recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
+import { advanceStreak, deriveProgressState, recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
   const order = ['singleChoice','essay','reading'];
@@ -49,6 +49,20 @@ test('incremental streak advance is idempotent per day and extends only yesterda
   assert.deepEqual(advanceStreak({current:7,longest:7,lastDate:'2026-12-10'}, today, {dateKey}), {
     state:{current:1,longest:7,lastDate:'2026-12-19'}, bumped:true
   });
+});
+
+test('progress overview derives totals, question stats, and streak from one session list', () => {
+  const firstDay = Date.parse('2026-12-18T12:00:00Z');
+  const secondDay = Date.parse('2026-12-19T12:00:00Z');
+  const state = deriveProgressState([
+    {totalQuestions:1,score:1,maxScore:2,durationMs:50,endedAt:firstDay,deckId:'d',details:[{uid:'q',status:'ok'}]},
+    {totalQuestions:2,score:0,maxScore:2,durationMs:25,endedAt:secondDay,deckId:'d',details:[{uid:'q',status:'no'}]}
+  ], {
+    dateKey:(value)=>new Date(value).toISOString().slice(0,10),today:'2026-12-19',yesterday:'2026-12-18'
+  });
+  assert.deepEqual(state.totals,{totalSessions:2,totalQuestionsAnswered:3,totalScorePoints:1,totalMaxPoints:4,totalTimeMs:75});
+  assert.deepEqual(state.questionStats.d.q,{attempts:2,correct:1,wrong:1,mid:0,lastStatus:'no',lastAt:secondDay});
+  assert.deepEqual(state.streak,{current:2,longest:2,lastDate:'2026-12-19'});
 });
 
 test('notebook normalization deduplicates IDs and wrong-book derivation honors retry outcomes', () => {

@@ -3952,10 +3952,12 @@ function recomputeStreakFromSessions(sessions){
 }
 function rebuildProgressDerivedState(){
   const sessions = App.progress.sessions || [];
-  const derived = globalThis.SMC_PROGRESS?.deriveProgressTotals?.(sessions);
+  const derived = globalThis.SMC_PROGRESS?.deriveProgressState?.(sessions,{
+    dateKey:(timestamp)=>Utils.todayStr(timestamp),today:Utils.todayStr(),yesterday:Utils.todayStr(Date.now()-86400000)
+  });
   if (!derived) return;
   App.progress.totals = derived.totals;
-  App.progress.streak = recomputeStreakFromSessions(sessions);
+  App.progress.streak = derived.streak;
   App.progress.questionStats = derived.questionStats;
 }
 function normalizeNotebookMap(book){
