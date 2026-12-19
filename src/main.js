@@ -13,6 +13,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const noteSearch = await import('./domain/notes/search.js');
   const selection = await import('./domain/deck/selection.js');
   const deck = await import('./domain/deck/normalize.js');
+  const deckAdapter = await import('./domain/deck/adapter.js');
   const deckRegistry = await import('./domain/deck/registry.js');
   const deckMedia = await import('./domain/deck/media.js');
   const session = await import('./domain/session/lifecycle.js');
@@ -41,7 +42,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   win.SMC_ARCHIVE = archive;
   win.SMC_NOTES = { ...notes, ...notesSanitizer, ...notesViewModel, ...noteSearch, renderNotesToc: notesView.renderNotesToc, renderNotesSections: notesView.renderNotesSections, renderNotesPage: notesView.renderNotesPage, bindNotesBookmarkControl: notesView.bindNotesBookmarkControl, renderNotesFilterMenu: notesView.renderNotesFilterMenu, renderNotesMoreMenu: notesView.renderNotesMoreMenu, bindNotesFilterControls: notesView.bindNotesFilterControls, bindNotesMoreMenu: notesView.bindNotesMoreMenu, bindNotesBackToTop: notesView.bindNotesBackToTop, bindNotesTocControls: notesView.bindNotesTocControls, bindNotesTocNavigation: notesView.bindNotesTocNavigation, bindNotesHeadingClearance: notesView.bindNotesHeadingClearance, updateNotesHeadingClearance: notesView.updateNotesHeadingClearance, buildNotesCalendar: notesView.buildNotesCalendar, getNotesCalendarDateKey: notesView.getNotesCalendarDateKey, bindNotesCalendarButton: notesView.bindNotesCalendarButton, showNotesCalendar: notesView.showNotesCalendar, getNotesReadingDate: notesView.getNotesReadingDate, bindNotesHighlightControls: notesView.bindNotesHighlightControls, restoreNotesHighlights: notesView.restoreNotesHighlights, applyNoteHighlight: notesView.applyNoteHighlight, toggleNoteHighlightSelection: notesView.toggleNoteHighlightSelection, clearPendingNotesTocBookmarks: notesView.clearPendingNotesTocBookmarks, toggleNotesBookmark: notesView.toggleNotesBookmark, bindNotesPageDrop: notesView.bindNotesPageDrop, bindNotesImport: notesView.bindNotesImport, openNotesSearchModal: notesView.openNotesSearchModal, openNotesFilterModal: notesView.openNotesFilterModal, highlightNoteSearchMatch: notesView.highlightNoteSearchMatch, getNoteRangeAtTextOffset: notesView.getNoteRangeAtTextOffset, getNoteTextOffset: notesView.getNoteTextOffset, getNoteSelectedTextLength: notesView.getNoteSelectedTextLength, bindNotesImageZoom: notesView.bindNotesImageZoom, createNotesScrollController: notesView.createNotesScrollController };
   win.SMC_SELECTION = selection;
-  win.SMC_DECK = { ...deck, ...deckRegistry, ...deckMedia };
+  win.SMC_DECK = { ...deck, ...deckAdapter, ...deckRegistry, ...deckMedia };
   win.SMC_SESSION = session;
   win.SMC_CORE = { ...router, ...store, ...settings, ...progress, ...viewRuntime, ...setupModel };
   win.SMC_PROGRESS = { ...progressStatistics, ...progressStreak };

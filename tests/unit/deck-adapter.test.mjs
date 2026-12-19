@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { adaptDeckV2, contentPrompt, parseDeckJson, plainAnswer } from '../../src/domain/deck/adapter.js';
+import { normalizeDeck } from '../../src/domain/deck/normalize.js';
 
 test('v2 adapter preserves source order, question IDs and answer key mapping', () => {
   const deck = adaptDeckV2({ schemaVersion: '2', deck: { id: 'demo' }, questions: [
@@ -17,4 +18,32 @@ test('JSON adapter formats content blocks and rejects executable source text', (
   assert.equal(contentPrompt([{ type: 'text', text: 'x=' }, { type: 'math', latex: '2' }, { type: 'lineBreak' }, { type: 'blank' }]), 'x=2\n___');
   assert.equal(plainAnswer({ value: 42 }), '42');
   assert.throws(() => parseDeckJson('module.exports = {}'), /仅支持 JSON/);
+});
+
+test('canonical SMC-QBank JSON flows through the same tested v2 adapter', () => {
+  const deck = adaptDeckV2({
+    format: 'smc-qbank', version: 1, deck: { id: 'canonical', title: 'Canonical' },
+    questions: [
+      { id: 'single-1', type: 'single', chapter: '第一章', stem: '1+1?', options: ['1', '2'], answer: 'B' },
+      { id: 'tf-1', type: 'tf', stem: '判断', answer: true },
+      { id: 'blank-1', type: 'blank', stem: '填空 ___', answer: [['二', '2']] }
+    ]
+  });
+  assert.equal(deck.meta.id, 'canonical');
+  assert.equal(deck.singleChoice[0].id, 'single-1');
+  assert.equal(deck.singleChoice[0].answer, 1);
+  assert.equal(deck.trueFalse[0].answer, true);
+  assert.deepEqual(deck.fillInTheBlank[0].answers, [['二', '2']]);
+  assert.deepEqual(deck.questions.map(({ id }) => id), ['single-1', 'tf-1', 'blank-1']);
+  const loaded = normalizeDeck({
+    format: 'smc-qbank', version: 1, deck: { id: 'canonical' },
+    questions: [
+      { id: 'single-1', type: 'single', stem: '1+1?', options: ['1', '2'], answer: 'B' },
+      { id: 'tf-1', type: 'tf', stem: '判断', answer: true },
+      { id: 'blank-1', type: 'blank', stem: '填空 ___', answer: [['二', '2']] }
+    ]
+  }, { adapt: adaptDeckV2 });
+  assert.equal(loaded.totalQuestions, 3);
+  assert.equal(loaded.id, 'canonical');
+  assert.deepEqual(loaded.byType.singleChoice[0].options.map(({ correct }) => correct), [false, true]);
 });

@@ -1,3 +1,5 @@
+import { adaptQBankToLegacy } from './qbank-json.js';
+
 export const V2_TYPE_MAP = Object.freeze({
   single_choice: 'singleChoice', multiple_choice: 'multipleChoice', true_false: 'trueFalse',
   fill_blank: 'fillInTheBlank', short_answer: 'shortAnswer', essay: 'essay', reading: 'reading'
@@ -48,6 +50,7 @@ function normalizeContent(value) {
 }
 
 export function adaptDeckV2(raw) {
+  if (raw?.format === 'smc-qbank') raw = adaptQBankToLegacy(raw);
   if (!raw || !Array.isArray(raw.questions)) return raw;
   const schemaMajor = raw.schemaVersion == null ? '2' : String(raw.schemaVersion).split('.')[0];
   if (schemaMajor !== '2') return raw;

@@ -234,7 +234,6 @@ const DEMO_DECK_RAW = {
    §4. 数据解析：三层兜底策略
    1) 标准 JSON  2) UMD/CommonJS 模块 (module.exports)  3) 裸对象/数组表达式
    ============================================================ */
-const V2_TYPE_MAP = { single_choice:'singleChoice', multiple_choice:'multipleChoice', true_false:'trueFalse', fill_blank:'fillInTheBlank', short_answer:'shortAnswer', essay:'essay', reading:'reading' };
 function cleanDeckText(value){
   return String(value ?? '');
 }
@@ -357,32 +356,8 @@ function renderRichContent(blocks, assets){
 }
 function renderOptionContent(option){ return option.content ? renderRichContent(option.content, App.deck&&App.deck.assets) : renderQuestionFormula(option.text||''); }
 function adaptDeckV2(raw){
-  if (!raw || !Array.isArray(raw.questions)) return raw;
-  const schemaMajor=raw.schemaVersion==null ? '2' : String(raw.schemaVersion).split('.')[0];
-  if (schemaMajor!=='2') return raw;
-  const out={ meta:Object.assign({},raw.deck||{}), assets:raw.assets||{} };
-  const byKey=new Map();
-  raw.questions.forEach((q,index)=>{
-    const type=V2_TYPE_MAP[q.type]; if (!type) return;
-    const key=q.chapter || type;
-    if(!byKey.has(key)) byKey.set(key,{});
-    const group=byKey.get(key);
-    const prev=group[type]||0; group[type]=prev+1;
-    const stableId=q.id ?? `${String(index+1).padStart(4,'0')}-${type}-${prev+1}`;
-    (out[type]||(out[type]=[]));
-    const item={id:stableId, chapter:q.chapter, article:q.article, articleId:q.articleId, question:contentPrompt(q.content||q.stem||''), content:normalizeContent(q.content||q.stem||''), explanation:q.explanation, answer:q.referenceAnswer||q.answer, _sourceOrder:index};
-    if (type==='singleChoice'||type==='multipleChoice'){
-      item.options=(q.options||[]).map(o=>({text:plainContent(o.content||o.text||''), content:normalizeContent(o.content||o.text||'')}));
-      const keys=(q.answer&&q.answer.keys)||[];
-      item.answer=keys.map(key=>(q.options||[]).findIndex(o=>o.key===key));
-      if(type==='singleChoice'||type==='reading') item.answer=item.answer[0];
-    } else if(type==='trueFalse') item.answer=!!(q.answer&&q.answer.value);
-    else if(type==='fillInTheBlank') item.answers=(q.blanks||[]).map(b=>Array.isArray(b.answers)?b.answers.slice():[]);
-    else item.answer=plainAnswer(q.referenceAnswer||q.answer||'');
-    out[type].push(item);
-  });
-  out.questions=raw.questions;
-  return out;
+  if(globalThis.SMC_DECK?.adaptDeckV2) return globalThis.SMC_DECK.adaptDeckV2(raw);
+  throw new Error('题库适配模块尚未加载。');
 }
 
 function parseDeckFile(text, filename){

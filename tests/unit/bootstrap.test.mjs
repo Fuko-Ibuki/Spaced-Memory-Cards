@@ -24,6 +24,7 @@ test('ESM bootstrap exports version and safely injects the legacy runtime once',
   assert.equal(typeof win.SMC_PROGRESS.aggregateByType, 'function');
   assert.equal(typeof win.SMC_DECK.mergeDeckRegistry, 'function');
   assert.equal(typeof win.SMC_DECK.safeMediaUrl, 'function');
+  assert.equal(typeof win.SMC_DECK.adaptDeckV2, 'function');
   assert.equal(typeof win.SMC_PROGRESS.deriveProgressTotals, 'function');
   assert.equal(typeof win.SMC_PROGRESS.deriveWrongBookFromSessions, 'function');
   assert.equal(typeof win.SMC_PROGRESS.normalizeNotebookMap, 'function');
