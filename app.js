@@ -1794,17 +1794,7 @@ function gradeFillBlankInput(userInput, acceptedAnswers){
   return gradeFillBlankParts(userInput, acceptedAnswers).isCorrect;
 }
 function gradeFillBlankParts(userInput, acceptedAnswers, blankTotal){
-  if (globalThis.SMC_GRADING?.gradeFillBlankParts) return globalThis.SMC_GRADING.gradeFillBlankParts(userInput, acceptedAnswers, blankTotal);
-  const answers = acceptedAnswers || [];
-  if (Array.isArray(userInput)){
-    const total = Math.max(1, blankTotal || answers.length || userInput.length);
-    if (!answers.length) return { correct:0, total, pct:0, isCorrect:false };
-    const unused = answers.map((answer,i)=>({answer,i})); let correct=0;
-    userInput.slice(0,total).forEach(value=>{ const userNorm=Utils.normalizeAnswerText(value); if(!userNorm)return; const idx=unused.findIndex(item=>(Array.isArray(item.answer)?item.answer:[item.answer]).map(Utils.normalizeAnswerText).includes(userNorm)); if(idx>=0){correct++;unused.splice(idx,1);} });
-    return {correct,total,pct:Math.round((correct/total)*100),isCorrect:correct===total};
-  }
-  const userNorm=Utils.normalizeAnswerText(userInput); const correct=userNorm&&answers.some(answer=>(Array.isArray(answer)?answer:[answer]).map(Utils.normalizeAnswerText).includes(userNorm))?1:0; const total=Math.max(1,blankTotal||1);
-  return {correct,total,pct:Math.round((correct/total)*100),isCorrect:correct===total};
+  return globalThis.SMC_GRADING.gradeFillBlankParts(userInput,acceptedAnswers,blankTotal);
 }
 function fillAnswerDisplay(input){
   if (Array.isArray(input)){
@@ -1850,44 +1840,9 @@ function renderFillAnswerPartsHtml(userAnswer, acceptedAnswers){
   }).join('')}</span>`;
 }
 function gradeObjective(card, userInput){
-  const points = Number(App.settings.points[card.type])||0;
-  if (card._perBlankChoice){
-    const sel = Array.isArray(userInput) ? userInput : [];
-    const isCorrect = card._blankOptions.every((opts,i)=> opts[sel[i]] && opts[sel[i]].correct);
-    const userTexts = card._blankOptions.map((opts,i)=> (sel[i]!=null && opts[sel[i]]) ? opts[sel[i]].text : '(未选)');
-    const correctTexts = card._blankOptions.map(opts=>{ const c=opts.find(o=>o.correct); return c?c.text:''; });
-    return { isCorrect, scoreEarned:isCorrect?points:0, maxScore:points,
-      userAnswerDisplay: userTexts.join(' / '), correctAnswerDisplay: correctTexts.join(' / ') };
-  }
-  if (card.type==='multipleChoice' || card._multiSelect){
-    const selected = Array.isArray(userInput) ? userInput : [];
-    const correctIdxs = card.options.map((o,i)=>o.correct?i:-1).filter(i=>i>=0);
-    const selectedSet = new Set(selected), correctSet = new Set(correctIdxs);
-    const isCorrect = selectedSet.size===correctSet.size && [...selectedSet].every(i=>correctSet.has(i));
-    const selectedTexts = selected.map(i=>card.options[i] && card.options[i].text).filter(Boolean);
-    const correctTexts = correctIdxs.map(i=>card.options[i].text);
-    return { isCorrect, scoreEarned:isCorrect?points:0, maxScore:points,
-      userAnswerDisplay: selectedTexts.length ? selectedTexts.join('、') : '(未作答)', correctAnswerDisplay: correctTexts.join('、') };
-  }
-  if ((card.type==='singleChoice' || card.type==='reading' || card._dynamicChoice)){
-    const opt = card.options[userInput];
-    const isCorrect = !!(opt && opt.correct);
-    const correctOpt = card.options.find(o=>o.correct);
-    return { isCorrect, scoreEarned:isCorrect?points:0, maxScore:points,
-      userAnswerDisplay: opt ? opt.text : '(未作答)', correctAnswerDisplay: correctOpt ? correctOpt.text : '' };
-  }
-  if (card.type==='trueFalse'){
-    const isCorrect = userInput===card.answer;
-    return { isCorrect, scoreEarned:isCorrect?points:0, maxScore:points,
-      userAnswerDisplay: userInput==null?'(未作答)':(userInput?'对':'错'), correctAnswerDisplay: card.answer?'对':'错' };
-  }
-  // fillInTheBlank
-  const blankGrade = gradeFillBlankParts(userInput, card.answers, Array.isArray(userInput) ? fillBlankCount(card) : 1);
-  const scoreEarned = Math.round((points * blankGrade.correct / blankGrade.total + Number.EPSILON) * 100) / 100;
-  return { isCorrect:blankGrade.isCorrect, pct:blankGrade.pct, blankCorrectCount:blankGrade.correct, blankTotal:blankGrade.total,
-    scoreEarned, maxScore:points,
-    userAnswerDisplay: fillAnswerDisplay(userInput),
-    correctAnswerDisplay: card.answers.join(' / ') };
+  return globalThis.SMC_GRADING.gradeObjectiveAnswer(card,userInput,{
+    points:App.settings.points[card.type],fillBlankCount,fillAnswerDisplay
+  });
 }
 function gradeSubjective(card, userText, ratingKey){
   const points = Number(App.settings.points[card.type])||0;
