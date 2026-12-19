@@ -17,6 +17,8 @@ test('ESM bootstrap exports version and safely injects the legacy runtime once',
   assert.equal(await startApp(win, doc), true);
   assert.equal(scripts.length, 1);
   assert.equal(win.SMC_SRS.SRS_INTERVAL_DAYS.length, 8);
+  assert.equal(typeof win.SMC_THEME.applyTheme, 'function');
+  assert.equal(typeof win.SMC_THEME.waitForInitialTypography, 'function');
   assert.equal(typeof win.SMC_GRADING.gradeFillBlankParts, 'function');
   assert.equal(typeof win.SMC_ARCHIVE.makeStoredZip, 'function');
   assert.equal(typeof win.SMC_STATS.renderSparkline, 'function');

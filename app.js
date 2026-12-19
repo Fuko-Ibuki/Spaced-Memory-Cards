@@ -1301,49 +1301,25 @@ function setupMobileViewSwipe(){
   document.addEventListener('touchcancel', ()=>{ tracking=false; dragging=false; snapBack(); }, {passive:true});
 }
 function systemPrefersDark(){
-  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  return globalThis.SMC_THEME.systemPrefersDark(window);
 }
 function currentTheme(){
-  const mode = App.settings.themeMode || 'auto';
-  return mode==='auto' ? (systemPrefersDark()?'dark':'light') : (App.settings.theme||'light');
+  return globalThis.SMC_THEME.currentTheme(App.settings,systemPrefersDark());
 }
 function applyTheme(){
-  const theme = currentTheme();
-  document.documentElement.setAttribute('data-theme', theme);
-  applyTypography();
-  return theme;
+  return globalThis.SMC_THEME.applyTheme(App.settings,{document,window});
 }
 function applyTypography(){
-  const root = document.documentElement;
-  const size=['small','default','large'].includes(App.settings?.uiFontSize) ? App.settings.uiFontSize : 'default';
-  const family=['default','serif','sans'].includes(App.settings?.uiFontFamily) ? App.settings.uiFontFamily : 'default';
-  if (root.getAttribute('data-font-size')!==size) root.setAttribute('data-font-size',size);
-  if (root.getAttribute('data-font-family')!==family) root.setAttribute('data-font-family',family);
+  globalThis.SMC_THEME.applyTypography(App.settings,document);
 }
 async function waitForInitialTypography(){
-  if (!document.fonts?.load) return;
-  const family=App.settings?.uiFontFamily||'default';
-  const faces=family==='serif' ? ['400 16px "SMC FZ New Book"','400 16px "SMC Minion"'] : ['400 16px "SMC HY QiHei"','400 16px "SMC SF Pro"'];
-  if (faces.every(face=>document.fonts.check(face,'中文Aa'))) return;
-  await Promise.race([
-    Promise.all(faces.map(face=>document.fonts.load(face,'中文Aa'))),
-    new Promise(resolve=>setTimeout(resolve,120))
-  ]);
+  return globalThis.SMC_THEME.waitForInitialTypography(App.settings,document);
 }
 function themeIcon(){
-  const mode = App.settings.themeMode||'auto';
-  if (mode==='auto'){
-    return `<svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 000 17z" fill="currentColor"/></svg>`;
-  }
-  if (App.settings.theme==='dark'){
-    return `<svg width="16" height="16" viewBox="0 0 24 24"><path d="M20.2 14.7A8.7 8.7 0 019.3 3.8a8.7 8.7 0 1010.9 10.9z" fill="currentColor"/></svg>`;
-  }
-  return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="4.3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.3 4.3l1.7 1.7M18 18l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.3 19.7L6 18M18 6l1.7-1.7"/></svg>`;
+  return globalThis.SMC_THEME.themeIcon(App.settings);
 }
 function themeTitle(){
-  const mode = App.settings.themeMode||'auto';
-  if (mode==='auto') return '深色模式：跟随系统，点击可切换为反向的手动模式';
-  return App.settings.theme==='dark' ? '深色模式：已手动开启，点击恢复跟随系统' : '深色模式：已手动关闭，点击恢复跟随系统';
+  return globalThis.SMC_THEME.themeTitle(App.settings);
 }
 function toggleTheme(){
   capturePreviewAnnotationEditors();

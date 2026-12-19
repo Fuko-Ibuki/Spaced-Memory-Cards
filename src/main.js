@@ -32,6 +32,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const loadView = await import('./ui/load-view.js');
   const setupModel = await import('./ui/setup-model.js');
   const setupView = await import('./ui/setup-view.js');
+  const theme = await import('./ui/theme.js');
   const browseView = await import('./ui/browse-view.js');
   const gradingView = await import('./ui/grading-view.js');
   const reportView = await import('./ui/report-view.js');
@@ -52,6 +53,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   win.SMC_PROGRESS = { ...progressStatistics, ...progressHistory, ...progressStreak, ...progressExport };
   win.SMC_STATS = statsView;
   win.SMC_VIEWS = views;
+  win.SMC_THEME = theme;
   views.registerView('load', (container) => loadView.renderLoadView(container, win.SMC_VIEW_CONTEXT || {}));
   views.registerView('setup', (container) => setupView.renderSetupView(container, win.SMC_VIEW_CONTEXT || {}));
   views.registerView('browse', (container) => browseView.renderBrowseView(container, win.SMC_VIEW_CONTEXT || {}));
