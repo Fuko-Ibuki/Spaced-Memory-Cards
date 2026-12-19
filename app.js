@@ -2530,7 +2530,7 @@ function renderQuestionTools(card){
   return `<div class="qcard-tools">
     ${wrong ? `<span class="wrong-chip">错题本</span>` : ''}
     <button type="button" class="annotation-btn ${annotationActive?'on':''}" data-card-annotation="${Utils.escapeHtml(card.uid)}" title="${annotationActive?'编辑注释':'添加注释'}" aria-label="${annotationActive?'编辑注释':'添加注释'}" aria-pressed="${annotationActive?'true':'false'}"><span class="icon-symbol">${annotationActive?'􀌳':'􀌲'}</span></button>
-    <button type="button" class="bookmark-btn ${starred?'on':''}" data-bookmark="${card.uid}" title="${starred?'移出复习本':'加入复习本'}" aria-label="${starred?'移出复习本':'加入复习本'}" aria-pressed="${starred?'true':'false'}"><span class="icon-symbol">${starred?'★':'☆'}</span></button>
+    <button type="button" class="bookmark-btn ${starred?'on':''}" data-bookmark="${Utils.escapeHtml(card.uid)}" title="${starred?'移出复习本':'加入复习本'}" aria-label="${starred?'移出复习本':'加入复习本'}" aria-pressed="${starred?'true':'false'}"><span class="icon-symbol">${starred?'★':'☆'}</span></button>
   </div>`;
 }
 function renderFlashcardFace(sess, card){
@@ -3325,7 +3325,7 @@ function renderPreviewSidebar(grouped, idPrefix, opts={}){
       const chapterLabel = chapter && chapter!==lastChapter ? `<div class="nav-chapter-label">${Utils.escapeHtml(chapter)}</div>` : '';
       if (chapter) lastChapter = chapter;
       const navNumber = Number.isInteger(entry.navNumber) ? entry.navNumber : i+1;
-      return `${chapterLabel}<a href="#${idPrefix}-${q.uid}" class="nav-cell${statusClass}" data-jump="${Utils.escapeHtml(q.uid)}" title="${Utils.escapeHtml(q.question.slice(0,30))}"><span class="nav-cell-num">${navNumber}</span></a>`;
+      return `${chapterLabel}<a href="#${Utils.escapeHtml(`${idPrefix}-${q.uid}`)}" class="nav-cell${statusClass}" data-jump="${Utils.escapeHtml(q.uid)}" title="${Utils.escapeHtml(q.question.slice(0,30))}"><span class="nav-cell-num">${navNumber}</span></a>`;
     }).join('');
     return `<h5>${g.type==='paper'?'整卷':QuestionTypes[g.type].label} (${entries.length})</h5><div class="nav-grid">${cells}</div>`;
   }).join('');
@@ -3446,8 +3446,8 @@ function renderPreviewQuestion(q, num, opts={}){
   const previewNumber=Number(String(q.rawId??'').match(/\d+/)?.[0])||num;
   const actions = opts.actions ? `<div class="preview-actions">
     ${wrong ? `<button type="button" class="mini-remove-btn" data-wrong-remove="${Utils.escapeHtml(q.uid)}">移出错题本</button>` : ''}
-    <button type="button" class="preview-annotation-btn ${annotation?'on':''}" data-preview-annotation="${q.uid}" title="${annotation?'编辑注释':'添加注释'}" aria-label="${annotation?'编辑注释':'添加注释'}"><span class="icon-symbol">${annotation?'􀌳':'􀌲'}</span></button>
-    <button type="button" class="bookmark-btn ${starred?'on':''}" data-review-toggle="${q.uid}" title="${starred?'移出复习本':'加入复习本'}" aria-label="${starred?'移出复习本':'加入复习本'}" aria-pressed="${starred?'true':'false'}"><span class="icon-symbol">${starred?'★':'☆'}</span></button>
+    <button type="button" class="preview-annotation-btn ${annotation?'on':''}" data-preview-annotation="${Utils.escapeHtml(q.uid)}" title="${annotation?'编辑注释':'添加注释'}" aria-label="${annotation?'编辑注释':'添加注释'}"><span class="icon-symbol">${annotation?'􀌳':'􀌲'}</span></button>
+    <button type="button" class="bookmark-btn ${starred?'on':''}" data-review-toggle="${Utils.escapeHtml(q.uid)}" title="${starred?'移出复习本':'加入复习本'}" aria-label="${starred?'移出复习本':'加入复习本'}" aria-pressed="${starred?'true':'false'}"><span class="icon-symbol">${starred?'★':'☆'}</span></button>
   </div>` : '';
   let bodyHtml = '';
   if (((q.type==='singleChoice' || q.type==='reading' || q.type==='multipleChoice')) && Array.isArray(q.options)){
@@ -3475,14 +3475,14 @@ function renderPreviewQuestion(q, num, opts={}){
   if (!bodyHtml && showAns && detail && detail.correctAnswer){
     bodyHtml = `<div class="browse-answer">${Utils.escapeHtml(plainAnswer(detail.correctAnswer))}</div>`;
   }
-  const annotationHtml = opts.actions ? `<div class="preview-annotation-slot ${annotation?'has-note':''} ${editorState?.editing?'editing':''}" data-preview-annotation-slot="${q.uid}">
+  const annotationHtml = opts.actions ? `<div class="preview-annotation-slot ${annotation?'has-note':''} ${editorState?.editing?'editing':''}" data-preview-annotation-slot="${Utils.escapeHtml(q.uid)}">
     <div class="question-annotation"><span class="question-annotation-label">我的注释：</span><span class="question-annotation-quote">“</span><strong class="question-annotation-text">${Utils.escapeHtml(annotation).replace(/\n/g,'<br>')}</strong><span class="question-annotation-quote">”</span></div>
-    <textarea class="preview-annotation-input" data-preview-annotation-input="${q.uid}" placeholder="记录理解、疑问或复习提示…">${Utils.escapeHtml(editorValue)}</textarea>
+    <textarea class="preview-annotation-input" data-preview-annotation-input="${Utils.escapeHtml(q.uid)}" placeholder="记录理解、疑问或复习提示…">${Utils.escapeHtml(editorValue)}</textarea>
   </div>` : (annotation ? `<div class="question-annotation"><span class="question-annotation-label">我的注释：</span><span class="question-annotation-quote">“</span><strong class="question-annotation-text">${Utils.escapeHtml(annotation).replace(/\n/g,'<br>')}</strong><span class="question-annotation-quote">”</span></div>` : '');
   const qText = q.type==='fillInTheBlank' ? renderInlineFillQuestion(q, showAns) : (q.content ? renderRichContent(q.content, App.deck&&App.deck.assets) : renderQuestionFormula(q.question));
   const readingHtml = q.type==='reading' && q.readingArticle && !opts.readingArticleShown ? `<div class=\"reading-article\">${renderQuestionFormula(q.readingArticle)}</div>` : '';
   const statusBadge = detail ? detailState.badges.map(s=>`<span class="preview-status ${s}">${previewStatusLabel(s, opts.mode)}</span>`).join('') : '';
-  return `<div class="browse-q ${detail?'with-status status-'+status:''}" id="${idPrefix}-${q.uid}">
+  return `<div class="browse-q ${detail?'with-status status-'+status:''}" id="${Utils.escapeHtml(`${idPrefix}-${q.uid}`)}">
     <div class="preview-q-head">
       <div class="browse-q-text">${readingHtml}<span class="browse-q-num">${previewNumber}.</span>${qText}${q.type==='reading'?actions:''}</div>
       ${q.type==='reading'?'':actions}
@@ -3497,10 +3497,11 @@ function renderPreviewQuestion(q, num, opts={}){
   </div>`;
 }
 function bindPreviewQuestionActions(container){
+  const findDataValue=(root,name,value)=>[...root.querySelectorAll(`[data-${name}]`)].find(element=>element.getAttribute(`data-${name}`)===String(value));
   container.querySelectorAll('[data-review-toggle]').forEach(btn=>btn.onclick=()=>toggleReviewBook(btn.dataset.reviewToggle));
   container.querySelectorAll('[data-wrong-remove]').forEach(btn=>btn.onclick=()=>removeFromNotebook('wrong', btn.dataset.wrongRemove, {toast:true}));
   container.querySelectorAll('[data-preview-annotation]').forEach(btn=>btn.onclick=async ()=>{
-    const slot=container.querySelector(`[data-preview-annotation-slot="${btn.dataset.previewAnnotation}"]`);
+    const slot=findDataValue(container,'preview-annotation-slot',btn.dataset.previewAnnotation);
     if (!slot) return;
     // One editing surface at a time: save and close any other question's editor first.
     for (const other of [...container.querySelectorAll('[data-preview-annotation-slot].editing')]){
@@ -3515,7 +3516,7 @@ function bindPreviewQuestionActions(container){
       App.previewAnnotationEditors[previewAnnotationEditorKey(otherUid)]={editing:false,value:otherInput.value};
       const otherDisplay=other.querySelector('.question-annotation-text');
       if (otherDisplay) otherDisplay.innerHTML=Utils.escapeHtml(otherText).replace(/\n/g,'<br>');
-      const otherButton=container.querySelector(`[data-preview-annotation="${otherUid}"]`);
+      const otherButton=findDataValue(container,'preview-annotation',otherUid);
       if (otherButton){ otherButton.classList.toggle('on',Boolean(otherText)); otherButton.title=otherText?'编辑注释':'添加注释'; otherButton.setAttribute('aria-label',otherButton.title); const otherIcon=otherButton.querySelector('.icon-symbol'); if(otherIcon) otherIcon.textContent=otherText?'􀌳':'􀌲'; }
     }
     const editing=slot.classList.toggle('editing');
@@ -3533,7 +3534,7 @@ function bindPreviewQuestionActions(container){
     slot.classList.toggle('has-note', Boolean(text));
     const display=slot.querySelector('.question-annotation-text');
     if (display) display.innerHTML=Utils.escapeHtml(text).replace(/\n/g,'<br>');
-    const button=container.querySelector(`[data-preview-annotation="${uid}"]`);
+    const button=findDataValue(container,'preview-annotation',uid);
     if (button){ button.classList.toggle('on',Boolean(text)); button.title=text?'编辑注释':'添加注释'; button.setAttribute('aria-label',button.title); const icon=button.querySelector('.icon-symbol'); if(icon) icon.textContent=text?'􀌳':'􀌲'; }
   }));
   container.addEventListener('click', async e=>{
@@ -3550,12 +3551,12 @@ function bindPreviewQuestionActions(container){
       App.previewAnnotationEditors[previewAnnotationEditorKey(uid)]={editing:false,value:input.value};
       const display=slot.querySelector('.question-annotation-text');
       if (display) display.innerHTML=Utils.escapeHtml(text).replace(/\n/g,'<br>');
-      const button=container.querySelector(`[data-preview-annotation="${uid}"]`);
+      const button=findDataValue(container,'preview-annotation',uid);
       if (button){ button.classList.toggle('on',Boolean(text)); button.title=text?'编辑注释':'添加注释'; button.setAttribute('aria-label',button.title); const icon=button.querySelector('.icon-symbol'); if(icon) icon.textContent=text?'􀌳':'􀌲'; }
     }
   });
   if (App.restorePreviewAnnotationFocus){
-    const input=container.querySelector(`[data-preview-annotation-input="${App.restorePreviewAnnotationFocus}"]`);
+    const input=findDataValue(container,'preview-annotation-input',App.restorePreviewAnnotationFocus);
     if (input){ requestAnimationFrame(()=>{ input.focus(); input.setSelectionRange(input.value.length,input.value.length); }); }
     App.restorePreviewAnnotationFocus='';
   }

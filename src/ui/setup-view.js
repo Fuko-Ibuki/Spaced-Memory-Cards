@@ -78,7 +78,7 @@ export function renderSetupView(container, ctx = {}) {
     </div>
     <div class="deck-switch-select ${manyLocalDecks?'too-many':''}">
       <select id="deck-switch-select" aria-label="切换题库">
-        ${App.localDecks.map(d=>`<option value="${d.id}" ${d.id===deck.id?'selected':''}>${Utils.escapeHtml(d.meta.title)}（${d.totalQuestions}题）</option>`).join('')}
+        ${App.localDecks.map(d=>`<option value="${Utils.escapeHtml(d.id)}" ${d.id===deck.id?'selected':''}>${Utils.escapeHtml(d.meta.title)}（${d.totalQuestions}题）</option>`).join('')}
       </select>
     </div>` : '';
   const mockRuleText = '抽题规则：优先抽取未完成的题目；题库全部完成一遍后，将提高错题本与复习本的抽取权重。';
