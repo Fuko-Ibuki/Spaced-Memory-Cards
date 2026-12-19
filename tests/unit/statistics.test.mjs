@@ -4,6 +4,7 @@ import { aggregateByType, deriveProgressTotals } from '../../src/domain/progress
 import { classifyProgressImport, deleteSessionFromHistory, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeProgressHistory, mergeSessionHistory, normalizeNotebookMap } from '../../src/domain/progress/history.js';
 import { advanceStreak, deriveProgressState, recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 import { sanitizeProgressForExport } from '../../src/domain/progress/export.js';
+import { asProgressObject, normalizeProgressIds, safeProgressMapKey } from '../../src/domain/progress/values.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
   const order = ['singleChoice','essay','reading'];
@@ -24,6 +25,15 @@ test('statistics tolerate missing or malformed per-type values', () => {
     {type:'singleChoice',pct:50}
   ]);
   assert.deepEqual(aggregateByType([],null),[]);
+});
+
+test('progress domain values share safe map-key, ID-list, and object normalization', () => {
+  assert.equal(safeProgressMapKey(' deck '),'deck');
+  assert.equal(safeProgressMapKey('__proto__'),'');
+  assert.deepEqual(normalizeProgressIds([' q ','q',3,'constructor',null]),['q','3']);
+  const object = {ok:true};
+  assert.equal(asProgressObject(object),object);
+  assert.deepEqual(asProgressObject([]),{});
 });
 
 test('derived totals ignore non-finite numeric values without contaminating summaries', () => {

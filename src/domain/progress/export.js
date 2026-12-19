@@ -1,17 +1,7 @@
 import { deriveProgressTotals } from './statistics.js';
 import { deriveWrongBookFromSessions, normalizeNotebookMap } from './history.js';
 import { recomputeStreakFromSessions } from './streak.js';
-
-const RESERVED_MAP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const safeMapKey = (value) => {
-  if (value == null || !['string', 'number'].includes(typeof value)) return '';
-  const key = String(value).trim();
-  return key && !RESERVED_MAP_KEYS.has(key) ? key : '';
-};
-const normalizeIdList = (value) => Array.isArray(value)
-  ? [...new Set(value.map(safeMapKey).filter(Boolean))]
-  : [];
-const objectMap = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+import { asProgressObject as objectMap, normalizeProgressIds as normalizeIdList, safeProgressMapKey as safeMapKey } from './values.js';
 
 /** Produce a clean portable progress snapshot derived from surviving sessions. */
 export function sanitizeProgressForExport(progress, { deepClone, dateKey, today, yesterday } = {}) {

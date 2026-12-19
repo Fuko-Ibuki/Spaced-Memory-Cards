@@ -1,13 +1,4 @@
-const RESERVED_MAP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const safeMapKey = (value) => {
-  if (value == null || !['string', 'number'].includes(typeof value)) return '';
-  const key = String(value).trim();
-  return key && !RESERVED_MAP_KEYS.has(key) ? key : '';
-};
-const normalizeIdList = (value) => Array.isArray(value)
-  ? [...new Set(value.map(safeMapKey).filter(Boolean))]
-  : [];
-const objectMap = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+import { asProgressObject as objectMap, normalizeProgressIds as normalizeIdList, safeProgressMapKey as safeMapKey } from './values.js';
 
 /** Normalize notebook collections without retaining duplicate or empty IDs. */
 export function normalizeNotebookMap(book, normalizeUidList = normalizeIdList) {

@@ -1,9 +1,4 @@
-const RESERVED_MAP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const safeMapKey = (value) => {
-  if (value == null || !['string', 'number'].includes(typeof value)) return '';
-  const key = String(value).trim();
-  return key && !RESERVED_MAP_KEYS.has(key) ? key : '';
-};
+import { safeProgressMapKey as safeMapKey } from './values.js';
 const ownOrCreate = (object, key, create) => {
   if (!Object.hasOwn(object, key)) object[key] = create();
   return object[key];
