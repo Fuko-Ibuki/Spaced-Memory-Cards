@@ -51,6 +51,17 @@ test('incremental streak advance is idempotent per day and extends only yesterda
   assert.deepEqual(advanceStreak({current:7,longest:7,lastDate:'2026-12-10'}, today, {dateKey}), {
     state:{current:1,longest:7,lastDate:'2026-12-19'}, bumped:true
   });
+  assert.deepEqual(advanceStreak({current:'bad',longest:-2,lastDate:12}, today, {dateKey}), {
+    state:{current:1,longest:1,lastDate:'2026-12-19'}, bumped:true
+  });
+});
+
+test('streak rebuild skips malformed sessions and invalid date keys', () => {
+  const sessions = [null, [], {startedAt:NaN}, {startedAt:'invalid'}, {startedAt:1}, {endedAt:2}];
+  assert.deepEqual(recomputeStreakFromSessions(sessions, {
+    dateKey:(timestamp)=>timestamp === 1 ? '2026-12-18' : timestamp === 2 ? 'not-a-day' : 'invalid',
+    today:'2026-12-19',yesterday:'2026-12-18'
+  }), {current:1,longest:1,lastDate:'2026-12-18'});
 });
 
 test('progress overview derives totals, question stats, and streak from one session list', () => {

@@ -4,7 +4,10 @@ import { deriveProgressTotals } from './statistics.js';
 export function advanceStreak(streakState, nowTs, { dateKey } = {}) {
   if (typeof dateKey !== 'function') throw new TypeError('dateKey is required');
   const today = dateKey(nowTs);
-  let { current = 0, longest = 0, lastDate = null } = streakState || {};
+  const source = streakState && typeof streakState === 'object' && !Array.isArray(streakState) ? streakState : {};
+  const count = (value) => Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : 0;
+  let current = count(source.current), longest = count(source.longest);
+  let lastDate = typeof source.lastDate === 'string' ? source.lastDate : null;
   let bumped = false;
   if (lastDate !== today) {
     const yesterday = dateKey(nowTs - 86_400_000);
@@ -18,7 +21,14 @@ export function advanceStreak(streakState, nowTs, { dateKey } = {}) {
 
 export function recomputeStreakFromSessions(sessions, { dateKey, today, yesterday }) {
   if (typeof dateKey !== 'function') throw new TypeError('dateKey is required');
-  const days = [...new Set((sessions || []).map((session) => dateKey(session.endedAt || session.startedAt)))].sort();
+  const dateKeys = (Array.isArray(sessions) ? sessions : []).flatMap((session) => {
+    if (!session || typeof session !== 'object' || Array.isArray(session)) return [];
+    const timestamp = session.endedAt || session.startedAt;
+    if (timestamp == null || (typeof timestamp === 'number' && !Number.isFinite(timestamp))) return [];
+    const day = dateKey(timestamp);
+    return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(`${day}T00:00:00Z`)) ? [day] : [];
+  });
+  const days = [...new Set(dateKeys)].sort();
   let current = 0;
   let longest = 0;
   let previous = null;
