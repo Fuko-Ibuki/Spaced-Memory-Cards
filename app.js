@@ -3967,12 +3967,15 @@ function deriveWrongBookFromSessions(sessions, baseBook={}){
   return globalThis.SMC_PROGRESS?.deriveWrongBookFromSessions?.(sessions,baseBook,normalizeUidList) || {};
 }
 async function deleteSessionRecord(id){
-  App.progress.deletedSessionIds = Array.from(new Set([...(App.progress.deletedSessionIds||[]), id]));
-  App.progress.sessions = (App.progress.sessions||[]).filter(s=>s.id!==id);
+  const deletion=globalThis.SMC_PROGRESS.deleteSessionFromHistory(App.progress.sessions,App.progress.deletedSessionIds,id);
+  if (!deletion.deleted) return false;
+  App.progress.deletedSessionIds=deletion.deletedSessionIds;
+  App.progress.sessions=deletion.sessions;
   rebuildProgressDerivedState();
   await saveProgress();
   toast('学习记录已删除', {icon:'−'});
   render();
+  return true;
 }
 async function importConfigObj(incoming, opts={}){
   if (!incoming || typeof incoming!=='object') throw new Error('文件内容不是合法的配置对象');

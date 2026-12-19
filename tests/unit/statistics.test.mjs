@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
+import { aggregateByType, deleteSessionFromHistory, deriveProgressTotals, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
 import { advanceStreak, deriveProgressState, recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
@@ -107,6 +107,21 @@ test('session history merge tolerates malformed collections and deduplicates saf
   );
   assert.deepEqual(result,{sessions:[{id:'same',startedAt:1}],deletedSessionIds:[],addedCount:0});
   assert.deepEqual(mergeSessionHistory([], [{id:'x',startedAt:1},{id:'x',startedAt:2}], [], [], 10).sessions,[{id:'x',startedAt:1}]);
+});
+
+test('session deletion removes matching rows and retains a unique tombstone', () => {
+  const sessions = [{id:'remove'}, {id:'keep'}, {id:'remove'}];
+  const result = deleteSessionFromHistory(sessions, ['existing','existing'], 'remove');
+  assert.deepEqual(result, {
+    sessions:[{id:'keep'}], deletedSessionIds:['existing','remove'], deleted:true
+  });
+  assert.deepEqual(sessions, [{id:'remove'}, {id:'keep'}, {id:'remove'}]);
+  assert.deepEqual(deleteSessionFromHistory(sessions, [], '__proto__'), {
+    sessions, deletedSessionIds:[], deleted:false
+  });
+  assert.deepEqual(deleteSessionFromHistory(sessions, [], 'missing'), {
+    sessions, deletedSessionIds:[], deleted:false
+  });
 });
 
 test('progress merge combines notebooks without duplicates and lets imported annotations win', () => {

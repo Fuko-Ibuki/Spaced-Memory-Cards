@@ -139,6 +139,18 @@ export function mergeSessionHistory(existingSessions, incomingSessions, deletedS
   return { sessions, deletedSessionIds:[...deletedIds], addedCount:added.length };
 }
 
+/** Remove one session and retain a tombstone so later imports cannot restore it. */
+export function deleteSessionFromHistory(sessions, deletedSessionIds, id) {
+  const sessionId = safeMapKey(id);
+  const history = Array.isArray(sessions) ? sessions : [];
+  const deleted = normalizeIdList(deletedSessionIds);
+  if (!sessionId) return { sessions:history, deletedSessionIds:deleted, deleted:false };
+  const nextHistory = history.filter((session) => safeMapKey(session?.id) !== sessionId);
+  const wasDeleted = nextHistory.length !== history.length;
+  if (wasDeleted && !deleted.includes(sessionId)) deleted.push(sessionId);
+  return { sessions:nextHistory, deletedSessionIds:deleted, deleted:wasDeleted };
+}
+
 /** Merge notebook IDs per deck while preserving local-before-imported order. */
 export function mergeNotebookMaps(existingBooks, incomingBooks, normalizeUidList = (list) => Array.isArray(list) ? [...new Set(list.filter(Boolean).map(String))] : []) {
   const output = {};
