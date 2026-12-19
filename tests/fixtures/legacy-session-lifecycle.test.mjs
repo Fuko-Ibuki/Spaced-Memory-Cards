@@ -5,8 +5,10 @@ import { advanceSession, appendResult } from '../../src/domain/session/lifecycle
 
 test('legacy result and card advancement delegate to extracted session module', () => {
   const source = readFileSync(new URL('../../app.js', import.meta.url), 'utf8');
-  assert.match(source, /SMC_SESSION\?\.appendResult/);
-  assert.match(source, /SMC_SESSION\?\.advanceSession/);
+  assert.match(source, /SMC_SESSION\.appendResult/);
+  assert.match(source, /SMC_SESSION\.advanceSession/);
+  assert.match(source, /SMC_SESSION\.createSession/);
+  assert.doesNotMatch(source, /queue\.shift\(\).*completedUids/);
   const session = { mode: 'learn', queue: [{ uid: 'a' }], results: [] };
   appendResult(session, { uid: 'a' }, { isCorrect: true });
   assert.equal(advanceSession(session).finished, true);
