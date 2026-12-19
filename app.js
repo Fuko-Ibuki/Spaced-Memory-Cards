@@ -924,16 +924,11 @@ async function toggleReviewBook(uid){
   }
 }
 function getCardAnnotation(uid, deckId=App.deck?.id){
-  if (!uid || !deckId) return '';
-  return String(App.progress?.cardAnnotations?.[deckId]?.[uid] || '');
+  return globalThis.SMC_CORE.getCardAnnotation(App.progress?.cardAnnotations, deckId, uid);
 }
 async function saveCardAnnotation(uid, value){
   if (!App.deck || !uid) return;
-  const deckId=App.deck.id, text=String(value||'').trim();
-  const all=App.progress.cardAnnotations || (App.progress.cardAnnotations={});
-  const notes=all[deckId] || (all[deckId]={});
-  if (text) notes[uid]=text;
-  else { delete notes[uid]; if(!Object.keys(notes).length) delete all[deckId]; }
+  App.progress.cardAnnotations=globalThis.SMC_CORE.setCardAnnotation(App.progress.cardAnnotations, App.deck.id, uid, value);
   await saveProgress();
 }
 async function toggleCardAnnotationFace(){

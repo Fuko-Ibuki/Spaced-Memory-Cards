@@ -34,6 +34,40 @@ export function recordQuestionAttempts(questionStats, record) {
   return output;
 }
 
+export function getCardAnnotation(annotations, deckId, uid) {
+  const safeKey = (value) => {
+    if (typeof value !== 'string' && typeof value !== 'number') return '';
+    const key = String(value).trim();
+    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
+  };
+  const deckKey = safeKey(deckId), questionKey = safeKey(uid);
+  if (!deckKey || !questionKey || !annotations || typeof annotations !== 'object' || Array.isArray(annotations)) return '';
+  const notes = Object.hasOwn(annotations, deckKey) ? annotations[deckKey] : null;
+  if (!notes || typeof notes !== 'object' || Array.isArray(notes) || !Object.hasOwn(notes, questionKey)) return '';
+  return typeof notes[questionKey] === 'string' ? notes[questionKey] : '';
+}
+
+export function setCardAnnotation(annotations, deckId, uid, value) {
+  const safeKey = (candidate) => {
+    if (typeof candidate !== 'string' && typeof candidate !== 'number') return '';
+    const key = String(candidate).trim();
+    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
+  };
+  const deckKey = safeKey(deckId), questionKey = safeKey(uid);
+  const output = annotations && typeof annotations === 'object' && !Array.isArray(annotations) ? annotations : {};
+  if (!deckKey || !questionKey) return output;
+  const notes = Object.hasOwn(output, deckKey) && output[deckKey] && typeof output[deckKey] === 'object' && !Array.isArray(output[deckKey])
+    ? output[deckKey] : {};
+  if (!Object.hasOwn(output, deckKey)) Object.defineProperty(output, deckKey, { value:notes, enumerable:true, configurable:true, writable:true });
+  const text = typeof value === 'string' ? value.trim().slice(0, 10000) : String(value || '').trim().slice(0, 10000);
+  if (text) Object.defineProperty(notes, questionKey, { value:text, enumerable:true, configurable:true, writable:true });
+  else {
+    delete notes[questionKey];
+    if (Object.keys(notes).length === 0) delete output[deckKey];
+  }
+  return output;
+}
+
 export function normalizeProgress(saved) {
   const base = defaultProgress();
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return base;

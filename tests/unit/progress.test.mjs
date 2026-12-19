@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultProgress, normalizeProgress, recordQuestionAttempts } from '../../src/core/progress.js';
+import { defaultProgress, getCardAnnotation, normalizeProgress, recordQuestionAttempts, setCardAnnotation } from '../../src/core/progress.js';
 
 test('progress defaults initialize streak, records, totals, and books', () => {
   const p = defaultProgress();
@@ -47,4 +47,18 @@ test('question attempts update normalized stats without unsafe IDs or malformed 
   assert.deepEqual(stats.deck.new, { attempts:1, correct:0, wrong:0, mid:1, lastStatus:'good', lastAt:123 });
   assert.equal(Object.hasOwn(stats.deck, '__proto__'), false);
   assert.deepEqual(recordQuestionAttempts({}, { deckId:'constructor', details:[{uid:'q'}] }), {});
+});
+
+test('card annotation helpers read, trim, cap, and remove notes safely', () => {
+  const state = {};
+  setCardAnnotation(state, 'deck', 'q', '  note  ');
+  assert.equal(getCardAnnotation(state, 'deck', 'q'), 'note');
+  setCardAnnotation(state, 'deck', 'long', 'x'.repeat(10002));
+  assert.equal(getCardAnnotation(state, 'deck', 'long').length, 10000);
+  setCardAnnotation(state, 'deck', 'q', '  ');
+  assert.equal(getCardAnnotation(state, 'deck', 'q'), '');
+  assert.equal(Object.hasOwn(state.deck, 'q'), false);
+  setCardAnnotation(state, '__proto__', 'q', 'bad');
+  setCardAnnotation(state, 'deck', '__proto__', 'bad');
+  assert.equal(getCardAnnotation(state, 'deck', '__proto__'), '');
 });
