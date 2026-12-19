@@ -2,19 +2,20 @@ export function defaultProgress() {
   return { streak: { current: 0, longest: 0, lastDate: null }, sessions: [], deletedSessionIds: [], totals: { totalSessions: 0, totalQuestionsAnswered: 0, totalScorePoints: 0, totalMaxPoints: 0, totalTimeMs: 0 }, reviewBook: {}, wrongBook: {}, questionStats: {}, cardAnnotations: {} };
 }
 
+const RESERVED_PROGRESS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function safeProgressKey(value) {
+  if (typeof value !== 'string' && typeof value !== 'number') return '';
+  const key = String(value).trim();
+  return key && !RESERVED_PROGRESS_KEYS.has(key) ? key : '';
+}
+
 export function normalizeProgressIdList(value) {
-  const safeKey = (candidate) => {
-    if (typeof candidate !== 'string' && typeof candidate !== 'number') return '';
-    const key = String(candidate).trim();
-    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
-  };
-  return Array.isArray(value) ? [...new Set(value.map(safeKey).filter(Boolean))] : [];
+  return Array.isArray(value) ? [...new Set(value.map(safeProgressKey).filter(Boolean))] : [];
 }
 
 export function getQuestionStats(questionStats, deckId) {
-  if (typeof deckId !== 'string' && typeof deckId !== 'number') return {};
-  const key = String(deckId).trim();
-  if (!key || ['__proto__', 'constructor', 'prototype'].includes(key)
+  const key = safeProgressKey(deckId);
+  if (!key
     || !questionStats || typeof questionStats !== 'object' || Array.isArray(questionStats)
     || !Object.hasOwn(questionStats, key)) return {};
   const stats = questionStats[key];
@@ -39,19 +40,14 @@ export function recordQuestionAttempts(questionStats, record) {
   const output = questionStats && typeof questionStats === 'object' && !Array.isArray(questionStats)
     ? questionStats : {};
   if (!record || typeof record !== 'object' || Array.isArray(record)) return output;
-  const safeKey = (value) => {
-    if (typeof value !== 'string' && typeof value !== 'number') return '';
-    const key = String(value).trim();
-    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
-  };
-  const deckId = safeKey(record.deckId);
+  const deckId = safeProgressKey(record.deckId);
   if (!deckId) return output;
   let stats = Object.hasOwn(output, deckId) && output[deckId] && typeof output[deckId] === 'object' && !Array.isArray(output[deckId])
     ? output[deckId] : {};
   if (!Object.hasOwn(output, deckId)) Object.defineProperty(output, deckId, { value: stats, enumerable: true, configurable: true, writable: true });
   for (const detail of Array.isArray(record.details) ? record.details : []) {
     if (!detail || typeof detail !== 'object' || Array.isArray(detail)) continue;
-    const uid = safeKey(detail.uid);
+    const uid = safeProgressKey(detail.uid);
     if (!uid) continue;
     const current = Object.hasOwn(stats, uid) && stats[uid] && typeof stats[uid] === 'object' && !Array.isArray(stats[uid])
       ? stats[uid] : { attempts:0, correct:0, wrong:0, mid:0 };
@@ -68,12 +64,7 @@ export function recordQuestionAttempts(questionStats, record) {
 }
 
 export function getCardAnnotation(annotations, deckId, uid) {
-  const safeKey = (value) => {
-    if (typeof value !== 'string' && typeof value !== 'number') return '';
-    const key = String(value).trim();
-    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
-  };
-  const deckKey = safeKey(deckId), questionKey = safeKey(uid);
+  const deckKey = safeProgressKey(deckId), questionKey = safeProgressKey(uid);
   if (!deckKey || !questionKey || !annotations || typeof annotations !== 'object' || Array.isArray(annotations)) return '';
   const notes = Object.hasOwn(annotations, deckKey) ? annotations[deckKey] : null;
   if (!notes || typeof notes !== 'object' || Array.isArray(notes) || !Object.hasOwn(notes, questionKey)) return '';
@@ -81,12 +72,7 @@ export function getCardAnnotation(annotations, deckId, uid) {
 }
 
 export function setCardAnnotation(annotations, deckId, uid, value) {
-  const safeKey = (candidate) => {
-    if (typeof candidate !== 'string' && typeof candidate !== 'number') return '';
-    const key = String(candidate).trim();
-    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
-  };
-  const deckKey = safeKey(deckId), questionKey = safeKey(uid);
+  const deckKey = safeProgressKey(deckId), questionKey = safeProgressKey(uid);
   const output = annotations && typeof annotations === 'object' && !Array.isArray(annotations) ? annotations : {};
   if (!deckKey || !questionKey) return output;
   const notes = Object.hasOwn(output, deckKey) && output[deckKey] && typeof output[deckKey] === 'object' && !Array.isArray(output[deckKey])
@@ -102,16 +88,11 @@ export function setCardAnnotation(annotations, deckId, uid, value) {
 }
 
 export function updateNotebook(book, deckId, uid, action = 'add') {
-  const safeKey = (candidate) => {
-    if (typeof candidate !== 'string' && typeof candidate !== 'number') return '';
-    const key = String(candidate).trim();
-    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
-  };
-  const deckKey = safeKey(deckId), questionKey = safeKey(uid);
+  const deckKey = safeProgressKey(deckId), questionKey = safeProgressKey(uid);
   const output = book && typeof book === 'object' && !Array.isArray(book) ? book : {};
   if (!deckKey || !questionKey || !['add', 'remove'].includes(action)) return output;
   const existing = Object.hasOwn(output, deckKey) && Array.isArray(output[deckKey]) ? output[deckKey] : [];
-  const ids = [...new Set(existing.map(safeKey).filter(Boolean))];
+  const ids = [...new Set(existing.map(safeProgressKey).filter(Boolean))];
   const next = action === 'add'
     ? ids.includes(questionKey) ? ids : [...ids, questionKey]
     : ids.filter((id) => id !== questionKey);
@@ -121,25 +102,15 @@ export function updateNotebook(book, deckId, uid, action = 'add') {
 }
 
 export function hasNotebookEntry(book, deckId, uid) {
-  const safeKey = (candidate) => {
-    if (typeof candidate !== 'string' && typeof candidate !== 'number') return '';
-    const key = String(candidate).trim();
-    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
-  };
-  const deckKey = safeKey(deckId), questionKey = safeKey(uid);
+  const deckKey = safeProgressKey(deckId), questionKey = safeProgressKey(uid);
   return Boolean(deckKey && questionKey && book && typeof book === 'object' && !Array.isArray(book)
-    && Object.hasOwn(book, deckKey) && Array.isArray(book[deckKey]) && book[deckKey].some((id) => safeKey(id) === questionKey));
+    && Object.hasOwn(book, deckKey) && Array.isArray(book[deckKey]) && book[deckKey].some((id) => safeProgressKey(id) === questionKey));
 }
 
 export function getNotebookEntries(book, deckId) {
-  const safeKey = (candidate) => {
-    if (typeof candidate !== 'string' && typeof candidate !== 'number') return '';
-    const key = String(candidate).trim();
-    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
-  };
-  const deckKey = safeKey(deckId);
+  const deckKey = safeProgressKey(deckId);
   if (!deckKey || !book || typeof book !== 'object' || Array.isArray(book) || !Object.hasOwn(book, deckKey) || !Array.isArray(book[deckKey])) return [];
-  return [...new Set(book[deckKey].map(safeKey).filter(Boolean))];
+  return [...new Set(book[deckKey].map(safeProgressKey).filter(Boolean))];
 }
 
 export function updateWrongBookFromRecord(book, record) {
@@ -158,11 +129,7 @@ export function normalizeProgress(saved) {
   const base = defaultProgress();
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return base;
   const objectOrEmpty = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-  const safeKey = (value) => {
-    if (typeof value !== 'string' && typeof value !== 'number') return null;
-    const key = String(value).trim();
-    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : null;
-  };
+  const safeKey = (value) => safeProgressKey(value) || null;
   const normalizeIdList = (value) => Array.isArray(value)
     ? [...new Set(value.map(safeKey).filter(Boolean))]
     : [];
