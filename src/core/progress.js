@@ -11,6 +11,16 @@ export function normalizeProgressIdList(value) {
   return Array.isArray(value) ? [...new Set(value.map(safeKey).filter(Boolean))] : [];
 }
 
+export function getQuestionStats(questionStats, deckId) {
+  if (typeof deckId !== 'string' && typeof deckId !== 'number') return {};
+  const key = String(deckId).trim();
+  if (!key || ['__proto__', 'constructor', 'prototype'].includes(key)
+    || !questionStats || typeof questionStats !== 'object' || Array.isArray(questionStats)
+    || !Object.hasOwn(questionStats, key)) return {};
+  const stats = questionStats[key];
+  return stats && typeof stats === 'object' && !Array.isArray(stats) ? stats : {};
+}
+
 export function addSessionTotals(totals, record) {
   const output = totals && typeof totals === 'object' && !Array.isArray(totals)
     ? { ...totals } : defaultProgress().totals;

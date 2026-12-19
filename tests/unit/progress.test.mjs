@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addSessionTotals, defaultProgress, getCardAnnotation, getNotebookEntries, hasNotebookEntry, normalizeProgress, normalizeProgressIdList, recordQuestionAttempts, setCardAnnotation, updateNotebook, updateWrongBookFromRecord } from '../../src/core/progress.js';
+import { addSessionTotals, defaultProgress, getCardAnnotation, getNotebookEntries, getQuestionStats, hasNotebookEntry, normalizeProgress, normalizeProgressIdList, recordQuestionAttempts, setCardAnnotation, updateNotebook, updateWrongBookFromRecord } from '../../src/core/progress.js';
 
 test('progress defaults initialize streak, records, totals, and books', () => {
   const p = defaultProgress();
@@ -114,4 +114,13 @@ test('session totals add one record and repair malformed existing counters', () 
 test('progress ID list normalization trims, deduplicates, and drops unsafe values', () => {
   assert.deepEqual(normalizeProgressIdList([' q ', 'q', 4, '__proto__', null, {}, '']), ['q','4']);
   assert.deepEqual(normalizeProgressIdList('q'), []);
+});
+
+test('question-stat reads are own-property-only and do not mutate malformed maps', () => {
+  const stats = { deck:{q:{attempts:2}}, broken:[] };
+  assert.equal(getQuestionStats(stats, 'deck'), stats.deck);
+  assert.deepEqual(getQuestionStats(stats, 'missing'), {});
+  assert.deepEqual(getQuestionStats(stats, 'broken'), {});
+  assert.deepEqual(getQuestionStats(stats, '__proto__'), {});
+  assert.deepEqual(stats, { deck:{q:{attempts:2}}, broken:[] });
 });

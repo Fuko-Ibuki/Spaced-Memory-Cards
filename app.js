@@ -953,9 +953,7 @@ async function toggleCardAnnotationFace(){
   setTimeout(()=>{ if(App.session===sess){ sess.annotationClosing=false; sess.cardFlipAnimating=''; } }, 460);
 }
 function getQuestionStats(deckId){
-  if (!App.progress.questionStats) App.progress.questionStats = {};
-  if (!App.progress.questionStats[deckId]) App.progress.questionStats[deckId] = {};
-  return App.progress.questionStats[deckId];
+  return globalThis.SMC_CORE.getQuestionStats(App.progress?.questionStats, deckId);
 }
 function getChapters(deck){
   return [...new Set((deck.questions||[]).map(q=>q.chapter).filter(Boolean))];
