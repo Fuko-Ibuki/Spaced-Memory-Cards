@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
-import { recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
+import { advanceStreak, recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
   const order = ['singleChoice','essay','reading'];
@@ -35,6 +35,20 @@ test('streak rebuild sorts unique dates and resets only when the last day is sta
   const dateKey = (value) => value;
   assert.deepEqual(recomputeStreakFromSessions(sessions,{dateKey,today:'2026-12-18',yesterday:'2026-12-17'}),{current:3,longest:3,lastDate:'2026-12-17'});
   assert.deepEqual(recomputeStreakFromSessions(sessions,{dateKey,today:'2026-12-20',yesterday:'2026-12-19'}),{current:0,longest:3,lastDate:'2026-12-17'});
+});
+
+test('incremental streak advance is idempotent per day and extends only yesterday', () => {
+  const dateKey = (timestamp) => new Date(timestamp).toISOString().slice(0, 10);
+  const today = Date.parse('2026-12-19T12:00:00Z');
+  assert.deepEqual(advanceStreak({current:2,longest:4,lastDate:'2026-12-18'}, today, {dateKey}), {
+    state:{current:3,longest:4,lastDate:'2026-12-19'}, bumped:true
+  });
+  assert.deepEqual(advanceStreak({current:3,longest:4,lastDate:'2026-12-19'}, today, {dateKey}), {
+    state:{current:3,longest:4,lastDate:'2026-12-19'}, bumped:false
+  });
+  assert.deepEqual(advanceStreak({current:7,longest:7,lastDate:'2026-12-10'}, today, {dateKey}), {
+    state:{current:1,longest:7,lastDate:'2026-12-19'}, bumped:true
+  });
 });
 
 test('notebook normalization deduplicates IDs and wrong-book derivation honors retry outcomes', () => {

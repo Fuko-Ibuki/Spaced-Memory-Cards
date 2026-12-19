@@ -1106,10 +1106,7 @@ function dueCount(deck, srs, now){
   return deck.questions.filter(q => !srs[q.uid] || srs[q.uid].dueAt<=now).length;
 }
 function updateStreak(streakState, nowTs){
-  if(globalThis.SMC_SRS?.streakForDate) return globalThis.SMC_SRS.streakForDate(streakState,nowTs,Utils.todayStr.bind(Utils));
-  nowTs = nowTs || Date.now(); const today=Utils.todayStr(nowTs); let {current=0,longest=0,lastDate=null}=streakState||{}; let bumped=false;
-  if(lastDate!==today){const yesterday=Utils.todayStr(nowTs-86400000);current=lastDate===yesterday?current+1:1;lastDate=today;bumped=true;}
-  longest=Math.max(longest,current); return {state:{current,longest,lastDate},bumped};
+  return globalThis.SMC_PROGRESS.advanceStreak(streakState,nowTs || Date.now(),{dateKey:Utils.todayStr.bind(Utils)});
 }
 
 /* ============================================================
