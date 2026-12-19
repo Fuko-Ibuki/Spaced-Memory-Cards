@@ -17,3 +17,16 @@ test('progress migration merges old partial state and sanitizes malformed collec
   assert.deepEqual(p.wrongBook, {});
   assert.deepEqual(p.reviewBook, { d: ['q'] });
 });
+
+test('progress migration normalizes deleted IDs and nested collections', () => {
+  const p = normalizeProgress({
+    deletedSessionIds: ['gone', '__proto__', 7, 'gone', null],
+    reviewBook: { deck: ['q', '__proto__', 'q', 3], constructor: ['unsafe'] },
+    questionStats: { deck: { q: { correct: 1 } }, prototype: { q: {} } },
+    cardAnnotations: ['malformed']
+  });
+  assert.deepEqual(p.deletedSessionIds, ['gone', '7']);
+  assert.deepEqual(p.reviewBook, { deck: ['q', '3'] });
+  assert.deepEqual(p.questionStats, { deck: { q: { correct: 1 } } });
+  assert.deepEqual(p.cardAnnotations, {});
+});
