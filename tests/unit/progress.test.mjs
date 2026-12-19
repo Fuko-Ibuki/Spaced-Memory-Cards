@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultProgress, getCardAnnotation, normalizeProgress, recordQuestionAttempts, setCardAnnotation } from '../../src/core/progress.js';
+import { defaultProgress, getCardAnnotation, hasNotebookEntry, normalizeProgress, recordQuestionAttempts, setCardAnnotation, updateNotebook } from '../../src/core/progress.js';
 
 test('progress defaults initialize streak, records, totals, and books', () => {
   const p = defaultProgress();
@@ -61,4 +61,18 @@ test('card annotation helpers read, trim, cap, and remove notes safely', () => {
   setCardAnnotation(state, '__proto__', 'q', 'bad');
   setCardAnnotation(state, 'deck', '__proto__', 'bad');
   assert.equal(getCardAnnotation(state, 'deck', '__proto__'), '');
+});
+
+test('notebook updates deduplicate, remove empty deck lists, and reject unsafe IDs', () => {
+  const book = { deck:['q','q','__proto__'] };
+  updateNotebook(book, 'deck', 'r');
+  assert.deepEqual(book.deck, ['q','r']);
+  assert.equal(hasNotebookEntry(book, 'deck', 'r'), true);
+  updateNotebook(book, 'deck', 'q', 'remove');
+  updateNotebook(book, 'deck', 'r', 'remove');
+  assert.equal(Object.hasOwn(book, 'deck'), false);
+  updateNotebook(book, '__proto__', 'q');
+  updateNotebook(book, 'deck', 'constructor');
+  assert.equal(hasNotebookEntry(book, '__proto__', 'q'), false);
+  assert.deepEqual(book, {});
 });

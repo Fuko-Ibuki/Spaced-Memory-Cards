@@ -893,12 +893,13 @@ function getDeckUidSet(kind, deckId){
 }
 function isInNotebook(kind, uid, deckId){
   if (!App.progress || !deckId) return false;
-  return getDeckUidSet(kind, deckId).has(uid);
+  const bucket = kind==='wrong' ? App.progress.wrongBook : App.progress.reviewBook;
+  return globalThis.SMC_CORE.hasNotebookEntry(bucket, deckId, uid);
 }
 async function addToNotebook(kind, uid, opts={}){
   if (!App.deck || !uid) return false;
-  const list = getDeckUidList(kind, App.deck.id);
-  if (!list.includes(uid)) list.push(uid);
+  const key=kind==='wrong'?'wrongBook':'reviewBook';
+  App.progress[key]=globalThis.SMC_CORE.updateNotebook(App.progress[key], App.deck.id, uid, 'add');
   await saveProgress();
   if (opts.toast) toast(kind==='wrong'?'已加入错题本':'已加入复习本', {icon:kind==='wrong'?'✗':'★'});
   render();
@@ -906,10 +907,8 @@ async function addToNotebook(kind, uid, opts={}){
 }
 async function removeFromNotebook(kind, uid, opts={}){
   if (!App.deck || !uid) return false;
-  const list = getDeckUidList(kind, App.deck.id);
-  const next = list.filter(x=>x!==uid);
-  const bucket = kind==='wrong' ? App.progress.wrongBook : App.progress.reviewBook;
-  bucket[App.deck.id] = next;
+  const key=kind==='wrong'?'wrongBook':'reviewBook';
+  App.progress[key]=globalThis.SMC_CORE.updateNotebook(App.progress[key], App.deck.id, uid, 'remove');
   await saveProgress();
   if (opts.toast) toast(kind==='wrong'?'已移出错题本':'已移出复习本', {icon:'−'});
   render();

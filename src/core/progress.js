@@ -68,6 +68,36 @@ export function setCardAnnotation(annotations, deckId, uid, value) {
   return output;
 }
 
+export function updateNotebook(book, deckId, uid, action = 'add') {
+  const safeKey = (candidate) => {
+    if (typeof candidate !== 'string' && typeof candidate !== 'number') return '';
+    const key = String(candidate).trim();
+    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
+  };
+  const deckKey = safeKey(deckId), questionKey = safeKey(uid);
+  const output = book && typeof book === 'object' && !Array.isArray(book) ? book : {};
+  if (!deckKey || !questionKey || !['add', 'remove'].includes(action)) return output;
+  const existing = Object.hasOwn(output, deckKey) && Array.isArray(output[deckKey]) ? output[deckKey] : [];
+  const ids = [...new Set(existing.map(safeKey).filter(Boolean))];
+  const next = action === 'add'
+    ? ids.includes(questionKey) ? ids : [...ids, questionKey]
+    : ids.filter((id) => id !== questionKey);
+  if (next.length) Object.defineProperty(output, deckKey, { value:next, enumerable:true, configurable:true, writable:true });
+  else delete output[deckKey];
+  return output;
+}
+
+export function hasNotebookEntry(book, deckId, uid) {
+  const safeKey = (candidate) => {
+    if (typeof candidate !== 'string' && typeof candidate !== 'number') return '';
+    const key = String(candidate).trim();
+    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
+  };
+  const deckKey = safeKey(deckId), questionKey = safeKey(uid);
+  return Boolean(deckKey && questionKey && book && typeof book === 'object' && !Array.isArray(book)
+    && Object.hasOwn(book, deckKey) && Array.isArray(book[deckKey]) && book[deckKey].some((id) => safeKey(id) === questionKey));
+}
+
 export function normalizeProgress(saved) {
   const base = defaultProgress();
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return base;
