@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advanceSession, appendResult, buildSessionRecord, createSession } from '../../src/domain/session/lifecycle.js';
+import { advanceSession, appendResult, buildSessionRecord, createSession, expireSession, toggleSessionPause } from '../../src/domain/session/lifecycle.js';
 import { activeElapsedMs, timeRemainingMs } from '../../src/domain/session/timing.js';
 
 test('session factory initializes a resumable study state from injected inputs', () => {
@@ -18,6 +18,21 @@ test('session timing excludes pauses and returns no remaining timer for untimed 
   assert.equal(timeRemainingMs(session,1000),250);
   assert.equal(timeRemainingMs({startedAt:100},1000),null);
   assert.equal(activeElapsedMs(null,1000),0);
+});
+
+test('session pause and timeout transitions update lifecycle state consistently', () => {
+  const session = { phase:'quiz', startedAt:0, pausedMs:0, paused:false, queue:[{uid:'q2'}], paperUids:['q1','q2'], results:[{uid:'q1',type:'essay',graded:false,pendingUserText:'draft',reference:'answer'}] };
+  assert.equal(toggleSessionPause(session,10), true);
+  assert.equal(session.pausedAt,10);
+  assert.equal(toggleSessionPause(session,25), true);
+  assert.equal(session.pausedMs,15);
+  assert.equal(expireSession(session,{timeoutGrade:()=>({scoreEarned:0,maxScore:2})}),true);
+  assert.equal(session.timeExpired,true);
+  assert.equal(session.results[0].graded,true);
+  assert.equal(session.results[0].userAnswerDisplay,'draft');
+  assert.equal(session.results[1].uid,'q2');
+  assert.deepEqual(session.queue,[]);
+  assert.equal(expireSession(session),false);
 });
 
 test('result recording updates by uid and lifecycle advancement requeues or finishes', () => {

@@ -92,3 +92,39 @@ export function advanceSession(session, { requeue = false, delay = 3, now = Date
   if (session.queue[0]) session.cardStartedAt = now();
   return { advanced: true, finished, card };
 }
+
+export function toggleSessionPause(session, now = Date.now()) {
+  if (!session || session.phase !== 'quiz') return false;
+  if (session.paused) {
+    session.pausedMs = (Number(session.pausedMs) || 0) + Math.max(0, now - (session.pausedAt ?? now));
+    session.pausedAt = null;
+    session.paused = false;
+  } else {
+    session.paused = true;
+    session.pausedAt = now;
+  }
+  return true;
+}
+
+export function expireSession(session, { timeoutGrade = () => ({}), append = appendResult } = {}) {
+  if (!session || session.timeExpired || session.phase !== 'quiz') return false;
+  session.timeExpired = true;
+  session.paused = false;
+  session.pausedAt = null;
+  for (const entry of Array.isArray(session.results) ? session.results : []) {
+    if (entry?.graded === false) {
+      entry.pct = 0;
+      entry.scoreEarned = 0;
+      entry.userAnswerDisplay = entry.pendingUserText && entry.pendingUserText.trim() ? entry.pendingUserText : '(未作答)';
+      entry.correctAnswerDisplay = entry.reference || '';
+      entry.graded = true;
+    }
+  }
+  session.results ||= [];
+  for (const card of Array.isArray(session.queue) ? session.queue : []) {
+    if (!session.results.some((result) => result.uid === card.uid)) append(session, card, timeoutGrade(card));
+  }
+  session.queue = [];
+  session.completedUids = (session.paperUids || []).slice();
+  return true;
+}

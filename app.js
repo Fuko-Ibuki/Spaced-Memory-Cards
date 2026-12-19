@@ -2194,23 +2194,11 @@ function timeoutGradeForCard(card){
 }
 function finishTimedOutSession(){
   const sess = App.session;
-  if (!sess || sess.timeExpired || sess.phase!=='quiz') return;
-  sess.timeExpired = true;
-  sess.paused = false;
-  sess.pausedAt = null;
+  if (!globalThis.SMC_SESSION.expireSession(sess,{
+    timeoutGrade:timeoutGradeForCard,
+    append:(session,card,grade)=>globalThis.SMC_SESSION.appendResult(session,card,grade)
+  })) return;
   clearPendingCompletion(sess);
-  (sess.results||[]).filter(r=>r.graded===false).forEach(entry=>{
-    entry.pct = 0;
-    entry.scoreEarned = 0;
-    entry.userAnswerDisplay = entry.pendingUserText && entry.pendingUserText.trim() ? entry.pendingUserText : '(未作答)';
-    entry.correctAnswerDisplay = entry.reference || '';
-    entry.graded = true;
-  });
-  (sess.queue||[]).forEach(card=>{
-    if (!sess.results.some(r=>r.uid===card.uid)) recordResult(card, timeoutGradeForCard(card));
-  });
-  sess.queue = [];
-  sess.completedUids = (sess.paperUids||[]).slice();
   toast('时间到，本轮答题已结束',{icon:'⏱️'});
   finishQuizPhase();
 }
@@ -2225,15 +2213,7 @@ function updateQuizTimer(){
 }
 function toggleSessionPause(){
   const sess = App.session;
-  if (!sess || sess.phase!=='quiz') return;
-  if (sess.paused){
-    sess.pausedMs = (sess.pausedMs||0) + Math.max(0, Date.now()-(sess.pausedAt||Date.now()));
-    sess.pausedAt = null;
-    sess.paused = false;
-  } else {
-    sess.paused = true;
-    sess.pausedAt = Date.now();
-  }
+  if (!globalThis.SMC_SESSION.toggleSessionPause(sess,Date.now())) return;
   persistActiveSession();
   render();
 }
