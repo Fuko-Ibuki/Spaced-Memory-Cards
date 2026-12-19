@@ -885,8 +885,9 @@ function normalizeUidList(list){
 function getDeckUidList(kind, deckId){
   const p = App.progress || defaultProgress();
   const bucket = kind==='wrong' ? (p.wrongBook || (p.wrongBook={})) : (p.reviewBook || (p.reviewBook={}));
-  bucket[deckId] = normalizeUidList(bucket[deckId]);
-  return bucket[deckId];
+  const list=globalThis.SMC_CORE.getNotebookEntries(bucket, deckId);
+  if (deckId && !['__proto__','constructor','prototype'].includes(String(deckId))) bucket[deckId]=list;
+  return list;
 }
 function getDeckUidSet(kind, deckId){
   return new Set(getDeckUidList(kind, deckId));

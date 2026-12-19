@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultProgress, getCardAnnotation, hasNotebookEntry, normalizeProgress, recordQuestionAttempts, setCardAnnotation, updateNotebook } from '../../src/core/progress.js';
+import { defaultProgress, getCardAnnotation, getNotebookEntries, hasNotebookEntry, normalizeProgress, recordQuestionAttempts, setCardAnnotation, updateNotebook } from '../../src/core/progress.js';
 
 test('progress defaults initialize streak, records, totals, and books', () => {
   const p = defaultProgress();
@@ -75,4 +75,14 @@ test('notebook updates deduplicate, remove empty deck lists, and reject unsafe I
   updateNotebook(book, 'deck', 'constructor');
   assert.equal(hasNotebookEntry(book, '__proto__', 'q'), false);
   assert.deepEqual(book, {});
+});
+
+test('notebook reads return normalized copies and ignore malformed collections', () => {
+  const book = { deck:['q','q',null,'__proto__',4], constructor:['unsafe'] };
+  const entries = getNotebookEntries(book, 'deck');
+  assert.deepEqual(entries, ['q','4']);
+  entries.push('mutated');
+  assert.deepEqual(book.deck, ['q','q',null,'__proto__',4]);
+  assert.deepEqual(getNotebookEntries(book, 'constructor'), []);
+  assert.deepEqual(getNotebookEntries(['bad'], 'deck'), []);
 });

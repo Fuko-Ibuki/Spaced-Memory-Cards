@@ -98,6 +98,17 @@ export function hasNotebookEntry(book, deckId, uid) {
     && Object.hasOwn(book, deckKey) && Array.isArray(book[deckKey]) && book[deckKey].some((id) => safeKey(id) === questionKey));
 }
 
+export function getNotebookEntries(book, deckId) {
+  const safeKey = (candidate) => {
+    if (typeof candidate !== 'string' && typeof candidate !== 'number') return '';
+    const key = String(candidate).trim();
+    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
+  };
+  const deckKey = safeKey(deckId);
+  if (!deckKey || !book || typeof book !== 'object' || Array.isArray(book) || !Object.hasOwn(book, deckKey) || !Array.isArray(book[deckKey])) return [];
+  return [...new Set(book[deckKey].map(safeKey).filter(Boolean))];
+}
+
 export function normalizeProgress(saved) {
   const base = defaultProgress();
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return base;
