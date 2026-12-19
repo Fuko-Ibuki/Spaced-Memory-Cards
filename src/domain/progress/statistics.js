@@ -4,14 +4,10 @@ const safeMapKey = (value) => {
   const key = String(value).trim();
   return key && !RESERVED_MAP_KEYS.has(key) ? key : '';
 };
-const normalizeIdList = (value) => Array.isArray(value)
-  ? [...new Set(value.map(safeMapKey).filter(Boolean))]
-  : [];
 const ownOrCreate = (object, key, create) => {
   if (!Object.hasOwn(object, key)) object[key] = create();
   return object[key];
 };
-const objectMap = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 
 /** Aggregate earned and possible points by configured question type. */
 export function aggregateByType(sessions, typeOrder) {
@@ -58,25 +54,4 @@ export function deriveProgressTotals(sessions) {
     }
   }
   return { totals, questionStats };
-}
-
-/** Produce a clean portable progress snapshot derived from its surviving sessions. */
-export function sanitizeProgressForExport(progress, { deepClone, recomputeStreak, normalizeNotebookMap:normalizeBook, deriveWrongBook } = {}) {
-  if (typeof deepClone !== 'function' || typeof recomputeStreak !== 'function' || typeof normalizeBook !== 'function' || typeof deriveWrongBook !== 'function') {
-    throw new TypeError('Progress export dependencies are required');
-  }
-  const cloned = deepClone(progress || {});
-  const output = objectMap(cloned);
-  const deletedIds = new Set(normalizeIdList(output.deletedSessionIds));
-  output.sessions = (Array.isArray(output.sessions) ? output.sessions : []).filter((session) => {
-    const id = safeMapKey(session?.id);
-    return session && typeof session === 'object' && !Array.isArray(session) && id && !deletedIds.has(id);
-  });
-  const derived = deriveProgressTotals(output.sessions);
-  output.totals = derived.totals;
-  output.streak = recomputeStreak(output.sessions);
-  output.questionStats = derived.questionStats;
-  output.reviewBook = normalizeBook(output.reviewBook);
-  output.wrongBook = deriveWrongBook(output.sessions, output.wrongBook);
-  return output;
 }

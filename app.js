@@ -3912,8 +3912,8 @@ function renderStatsView(container){
 
 function sanitizeProgressForExport(progress){
   return globalThis.SMC_PROGRESS.sanitizeProgressForExport(progress,{
-    deepClone:(value)=>Utils.deepClone(value || defaultProgress()),recomputeStreak:recomputeStreakFromSessions,
-    normalizeNotebookMap,deriveWrongBook:deriveWrongBookFromSessions
+    deepClone:(value)=>Utils.deepClone(value || defaultProgress()),
+    dateKey:(timestamp)=>Utils.todayStr(timestamp),today:Utils.todayStr(),yesterday:Utils.todayStr(Date.now()-86400000)
   });
 }
 function makeStoredZip(files){ return globalThis.SMC_ARCHIVE.makeStoredZip(files); }

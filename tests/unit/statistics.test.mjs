@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType, deriveProgressTotals, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
+import { aggregateByType, deriveProgressTotals } from '../../src/domain/progress/statistics.js';
 import { classifyProgressImport, deleteSessionFromHistory, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeProgressHistory, mergeSessionHistory, normalizeNotebookMap } from '../../src/domain/progress/history.js';
 import { advanceStreak, deriveProgressState, recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
+import { sanitizeProgressForExport } from '../../src/domain/progress/export.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
   const order = ['singleChoice','essay','reading'];
@@ -81,13 +82,13 @@ test('progress export removes deleted sessions and rebuilds derived collections'
     {id:'live',deckId:'d',totalQuestions:1,score:1,maxScore:2,durationMs:7,startedAt:10,details:[{uid:'q1',status:'no'}]},
   ],reviewBook:{d:['q1','q1']},wrongBook:{}};
   const result = sanitizeProgressForExport(input,{
-    deepClone:(value)=>structuredClone(value),recomputeStreak:(sessions)=>({current:sessions.length,longest:sessions.length,lastDate:null}),
-    normalizeNotebookMap,deriveWrongBook:deriveWrongBookFromSessions,
+    deepClone:(value)=>structuredClone(value),dateKey:()=> '2026-12-18',today:'2026-12-18',yesterday:'2026-12-17'
   });
   assert.deepEqual(result.sessions.map((session)=>session.id),['live']);
   assert.deepEqual(result.totals,{totalSessions:1,totalQuestionsAnswered:1,totalScorePoints:1,totalMaxPoints:2,totalTimeMs:7});
   assert.deepEqual(result.reviewBook,{d:['q1']});
   assert.deepEqual(result.wrongBook,{d:['q1']});
+  assert.deepEqual(result.streak,{current:1,longest:1,lastDate:'2026-12-18'});
   assert.equal(input.sessions.length,2);
 });
 
