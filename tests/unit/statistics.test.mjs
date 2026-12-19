@@ -20,6 +20,19 @@ test('statistics aggregate scores by configured type and omit types without poss
 
 test('statistics tolerate missing or malformed per-type values', () => {
   assert.deepEqual(aggregateByType([{byType:{singleChoice:{score:'2',maxScore:0}}},{}],['singleChoice']),[]);
+  assert.deepEqual(aggregateByType([{byType:{singleChoice:{score:Infinity,maxScore:2}}},{byType:{singleChoice:{score:2,maxScore:2}}}],['singleChoice','singleChoice']),[
+    {type:'singleChoice',pct:50}
+  ]);
+  assert.deepEqual(aggregateByType([],null),[]);
+});
+
+test('derived totals ignore non-finite numeric values without contaminating summaries', () => {
+  const result = deriveProgressTotals([{
+    totalQuestions:Infinity,score:NaN,maxScore:'bad',durationMs:-Infinity,
+    deckId:'d',endedAt:Infinity,details:[{uid:'q',status:'no'}]
+  }]);
+  assert.deepEqual(result.totals,{totalSessions:1,totalQuestionsAnswered:0,totalScorePoints:0,totalMaxPoints:0,totalTimeMs:0});
+  assert.deepEqual(result.questionStats.d.q,{attempts:1,correct:0,wrong:1,mid:0,lastStatus:'no',lastAt:0});
 });
 
 test('derived progress totals summarize session and question status history', () => {

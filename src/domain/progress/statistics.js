@@ -8,20 +8,22 @@ const ownOrCreate = (object, key, create) => {
   if (!Object.hasOwn(object, key)) object[key] = create();
   return object[key];
 };
+const finiteOrZero = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 
 /** Aggregate earned and possible points by configured question type. */
 export function aggregateByType(sessions, typeOrder) {
-  const totals = Object.fromEntries(typeOrder.map((type) => [type, { score:0, maxScore:0 }]));
+  const types = Array.isArray(typeOrder) ? [...new Set(typeOrder.filter((type) => typeof type === 'string' && type))] : [];
+  const totals = Object.fromEntries(types.map((type) => [type, { score:0, maxScore:0 }]));
   for (const session of Array.isArray(sessions) ? sessions : []) {
     if (!session || typeof session !== 'object' || Array.isArray(session)) continue;
-    for (const type of typeOrder) {
+    for (const type of types) {
       const values = session.byType?.[type];
-      if (!values) continue;
-      totals[type].score += Number(values.score) || 0;
-      totals[type].maxScore += Number(values.maxScore) || 0;
+      if (!values || typeof values !== 'object' || Array.isArray(values)) continue;
+      totals[type].score += finiteOrZero(values.score);
+      totals[type].maxScore += finiteOrZero(values.maxScore);
     }
   }
-  return typeOrder.filter((type) => totals[type].maxScore > 0).map((type) => ({
+  return types.filter((type) => totals[type].maxScore > 0).map((type) => ({
     type,
     pct:Math.round((totals[type].score / totals[type].maxScore) * 100),
   }));
@@ -34,10 +36,10 @@ export function deriveProgressTotals(sessions) {
   for (const session of Array.isArray(sessions) ? sessions : []) {
     if (!session || typeof session !== 'object' || Array.isArray(session)) continue;
     totals.totalSessions += 1;
-    totals.totalQuestionsAnswered += Number(session.totalQuestions) || 0;
-    totals.totalScorePoints += Number(session.score) || 0;
-    totals.totalMaxPoints += Number(session.maxScore) || 0;
-    totals.totalTimeMs += Number(session.durationMs) || 0;
+    totals.totalQuestionsAnswered += finiteOrZero(session.totalQuestions);
+    totals.totalScorePoints += finiteOrZero(session.score);
+    totals.totalMaxPoints += finiteOrZero(session.maxScore);
+    totals.totalTimeMs += finiteOrZero(session.durationMs);
     const deckId = safeMapKey(session.deckId);
     if (!deckId) continue;
     const deckStats = ownOrCreate(questionStats, deckId, () => ({}));
@@ -50,7 +52,7 @@ export function deriveProgressTotals(sessions) {
       else if (detail.status === 'mid' || detail.status === 'good') current.mid += 1;
       else current.wrong += 1;
       current.lastStatus = detail.status;
-      current.lastAt = Math.max(current.lastAt || 0, session.endedAt || session.startedAt || 0);
+      current.lastAt = Math.max(current.lastAt || 0, finiteOrZero(session.endedAt || session.startedAt));
     }
   }
   return { totals, questionStats };
