@@ -14,16 +14,17 @@ export function renderReportView(container, ctx = {}) {
 
   const snapshotMap = new Map((r.questionSnapshots || []).map(q=>[q.uid, q]));
   const qaListHtml = r.details.map((d,i)=>{
+    const status = ['ok','good','mid','no'].includes(d.status) ? d.status : 'no';
     const snapshot = snapshotMap.get(d.uid);
     const userAnswerHtml = d.type==='fillInTheBlank'
       ? renderFillAnswerPartsHtml(d.userAnswer, snapshot && snapshot.answers)
       : Utils.escapeHtml(plainAnswer(d.userAnswer) || '（未作答）');
-    const statusIcon = (d.status==='mid' || d.status==='good') ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"></path></svg>' : {ok:'<span class="icon-symbol">✓</span>',no:'<span class="icon-symbol">✗</span>'}[d.status];
+    const statusIcon = (status==='mid' || status==='good') ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"></path></svg>' : {ok:'<span class="icon-symbol">✓</span>',no:'<span class="icon-symbol">✗</span>'}[status];
     const annotation = getCardAnnotation(d.uid, r.deckId).trim();
     const annotationHtml = annotation ? `<div class="row question-annotation-row"><div class="k">我的注释</div><div class="v question-annotation-text"><strong>“${Utils.escapeHtml(annotation).replace(/\n/g,'<br>')}”</strong></div></div>` : '';
     return `<div class="qa-item" data-qa="${i}">
       <div class="qa-head" tabindex="0" role="button" aria-expanded="false">
-        <div class="qa-status ${d.status}">${statusIcon}</div>
+        <div class="qa-status ${status}">${statusIcon}</div>
         <div class="qa-q">${Utils.escapeHtml(d.question)}</div>
         <div class="qa-score">${detailScoreText(d)}</div>
         <div class="chev">􀆍</div>

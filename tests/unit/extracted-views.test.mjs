@@ -35,3 +35,19 @@ test('report view renders report data and restarts from its bound action', () =>
   nodes.get('report-restart-btn').onclick();
   assert.equal(restarted,true);
 });
+
+test('report view constrains imported detail status before using it in a CSS class', () => {
+  const nodes = new Map(['report-study-btn','report-restart-btn'].map((id)=>[id,{onclick:null}]));
+  const container = { innerHTML:'', className:'', querySelectorAll:()=>[] };
+  const report = { id:'r1', byType:{}, questionSnapshots:[], details:[{
+    uid:'q1',type:'shortAnswer',status:'no"><img src=x onerror=alert(1)>',question:'Q',userAnswer:'',correctAnswer:'A'
+  }], partial:true, score:0, maxScore:1, mode:'learn', percentage:0,totalQuestions:1,durationMs:1,endedAt:0 };
+  const escapeHtml=(value)=>String(value??'').replace(/[&<>"']/g,(char)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  renderReportView(container, { App:{lastReport:report}, Utils:{fmtScore:String,escapeHtml,fmtClock:String,fmtDateShort:String},
+    TYPE_ORDER:[], buildTypeBarChart:()=>'<chart/>', animateScoreCounter(){}, recordContextLabel:()=> 'Demo', startSession(){}, render(){},
+    renderFillAnswerPartsHtml:()=>'', plainAnswer:String, getCardAnnotation:()=>'', detailScoreText:()=>'',
+    document:{getElementById:(id)=>nodes.get(id)||null},
+  });
+  assert.match(container.innerHTML,/class="qa-status no"/);
+  assert.doesNotMatch(container.innerHTML,/<img src=x/);
+});
