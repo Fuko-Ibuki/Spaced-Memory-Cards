@@ -28,6 +28,7 @@ test('deck content helpers normalize without mutating caller blocks and detect l
   assert.deepEqual(normalizeContent('plain'), [{ type: 'text', text: 'plain' }]);
   assert.equal(hasLegacyObjectAnswer({ questions: [{ reference: '[object Object]' }] }), true);
   assert.equal(hasLegacyObjectAnswer({ questions: [{ reference: 'answer' }] }), false);
+  assert.equal(hasLegacyObjectAnswer({ questions: 'broken' }), false);
 });
 
 test('canonical SMC-QBank JSON flows through the same tested v2 adapter', () => {

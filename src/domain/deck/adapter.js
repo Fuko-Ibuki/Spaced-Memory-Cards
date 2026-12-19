@@ -50,8 +50,8 @@ export function normalizeContent(value) {
 }
 
 export function hasLegacyObjectAnswer(deck) {
-  return Boolean(deck && (deck.questions || []).some((question) =>
-    ['reference', 'answer'].some((key) => question && question[key] === '[object Object]')
+  return Boolean(deck && Array.isArray(deck.questions) && deck.questions.some((question) =>
+    question && typeof question === 'object' && ['reference', 'answer'].some((key) => question[key] === '[object Object]')
   ));
 }
 
