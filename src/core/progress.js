@@ -2,6 +2,38 @@ export function defaultProgress() {
   return { streak: { current: 0, longest: 0, lastDate: null }, sessions: [], deletedSessionIds: [], totals: { totalSessions: 0, totalQuestionsAnswered: 0, totalScorePoints: 0, totalMaxPoints: 0, totalTimeMs: 0 }, reviewBook: {}, wrongBook: {}, questionStats: {}, cardAnnotations: {} };
 }
 
+export function recordQuestionAttempts(questionStats, record) {
+  const output = questionStats && typeof questionStats === 'object' && !Array.isArray(questionStats)
+    ? questionStats : {};
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return output;
+  const safeKey = (value) => {
+    if (typeof value !== 'string' && typeof value !== 'number') return '';
+    const key = String(value).trim();
+    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
+  };
+  const deckId = safeKey(record.deckId);
+  if (!deckId) return output;
+  let stats = Object.hasOwn(output, deckId) && output[deckId] && typeof output[deckId] === 'object' && !Array.isArray(output[deckId])
+    ? output[deckId] : {};
+  if (!Object.hasOwn(output, deckId)) Object.defineProperty(output, deckId, { value: stats, enumerable: true, configurable: true, writable: true });
+  for (const detail of Array.isArray(record.details) ? record.details : []) {
+    if (!detail || typeof detail !== 'object' || Array.isArray(detail)) continue;
+    const uid = safeKey(detail.uid);
+    if (!uid) continue;
+    const current = Object.hasOwn(stats, uid) && stats[uid] && typeof stats[uid] === 'object' && !Array.isArray(stats[uid])
+      ? stats[uid] : { attempts:0, correct:0, wrong:0, mid:0 };
+    const count = (value) => Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : 0;
+    current.attempts = count(current.attempts) + 1;
+    if (detail.status === 'ok') current.correct = count(current.correct) + 1;
+    else if (detail.status === 'mid' || detail.status === 'good') current.mid = count(current.mid) + 1;
+    else current.wrong = count(current.wrong) + 1;
+    current.lastStatus = typeof detail.status === 'string' ? detail.status : 'no';
+    current.lastAt = Number.isFinite(Number(record.endedAt)) ? Number(record.endedAt) : 0;
+    Object.defineProperty(stats, uid, { value:current, enumerable:true, configurable:true, writable:true });
+  }
+  return output;
+}
+
 export function normalizeProgress(saved) {
   const base = defaultProgress();
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return base;

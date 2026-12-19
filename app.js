@@ -2287,17 +2287,7 @@ function recordContextLabel(record){
   return parts.join(' · ');
 }
 function updateQuestionStatsFromRecord(record){
-  const stats = getQuestionStats(record.deckId);
-  record.details.forEach(d=>{
-    const cur = stats[d.uid] || {attempts:0, correct:0, wrong:0, mid:0};
-    cur.attempts++;
-    if (d.status==='ok') cur.correct++;
-    else if (d.status==='mid' || d.status==='good') cur.mid++;
-    else cur.wrong++;
-    cur.lastStatus = d.status;
-    cur.lastAt = record.endedAt;
-    stats[d.uid] = cur;
-  });
+  App.progress.questionStats = globalThis.SMC_CORE.recordQuestionAttempts(App.progress.questionStats, record);
 }
 function applyNotebookUpdatesFromRecord(record){
   const wrongList = getDeckUidList('wrong', record.deckId);

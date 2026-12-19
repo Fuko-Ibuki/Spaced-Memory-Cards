@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultProgress, normalizeProgress } from '../../src/core/progress.js';
+import { defaultProgress, normalizeProgress, recordQuestionAttempts } from '../../src/core/progress.js';
 
 test('progress defaults initialize streak, records, totals, and books', () => {
   const p = defaultProgress();
@@ -31,4 +31,20 @@ test('progress migration normalizes deleted IDs and nested collections', () => {
   assert.equal(p.cardAnnotations.deck.q, 'note');
   assert.equal(p.cardAnnotations.deck.long.length, 10000);
   assert.equal(Object.hasOwn(p.cardAnnotations.deck, 'object'), false);
+});
+
+test('question attempts update normalized stats without unsafe IDs or malformed detail rows', () => {
+  const stats = { deck: { q: { attempts: 2, correct: 1, wrong: 1, mid: 0 } } };
+  const result = recordQuestionAttempts(stats, {
+    deckId: 'deck', endedAt: 123,
+    details: [
+      { uid:'q', status:'ok' }, { uid:'__proto__', status:'no' },
+      { uid:'new', status:'good' }, null, { status:'no' }
+    ]
+  });
+  assert.equal(result, stats);
+  assert.deepEqual(stats.deck.q, { attempts:3, correct:2, wrong:1, mid:0, lastStatus:'ok', lastAt:123 });
+  assert.deepEqual(stats.deck.new, { attempts:1, correct:0, wrong:0, mid:1, lastStatus:'good', lastAt:123 });
+  assert.equal(Object.hasOwn(stats.deck, '__proto__'), false);
+  assert.deepEqual(recordQuestionAttempts({}, { deckId:'constructor', details:[{uid:'q'}] }), {});
 });
