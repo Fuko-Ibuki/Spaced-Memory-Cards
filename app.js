@@ -649,40 +649,8 @@ function normalizeDeck(raw,sourceName){
 /* ============================================================
    §5. 全局状态 & 持久化设置/进度的读写
    ============================================================ */
-const initialAppState = {
-  view:'load',
-  deck:null,
-  localDecks:[],
-  settings:null,
-  progress:null,
-  srs:{},
-  session:null,
-  lastReport:null,
-  statsFilterDeck:'all',
-  recordDetailId:null,
-  browseScope:'all',
-  browseBackView:'setup',
-  browseChapters:[],
-  browseScrollByScope:{},
-  previewAnnotationEditors:{},
-  restorePreviewAnnotationFocus:'',
-  formatGuideOpen:false,
-  setupCollapse:{ range:false, answer:false, advanced:false },
-  notesPackage:null,
-  notesScrollY:0,
-  notesReadingState:{sourceName:'all',cardId:''},
-  notesTocReturnY:0,
-  notesTocCollapsed:!!(window.matchMedia && window.matchMedia('(max-width:760px)').matches),
-  notesTocFavoritesOnly:false,
-  notesCalendarFocusKey:'',
-  notesBookmarks:new Set(),
-  notesHighlights:{},
-  notesHighlightMode:false,
-  notesHighlightCardId:'',
-  notesImageZoom:{},
-  notesFilter:{subject:'all',type:'all',bookmarked:false,search:''}
-};
-const App = globalThis.SMC_CORE?.createStateBridge ? globalThis.SMC_CORE.createStateBridge(initialAppState) : initialAppState;
+const initialAppState = globalThis.SMC_CORE.createInitialAppState(window);
+const App = globalThis.SMC_CORE.createStateBridge(initialAppState);
 if(globalThis.SMC_VIEWS) globalThis.SMC_VIEW_CONTEXT={App,Utils,handleFiles,loadDeckFromRaw,selectLocalDeck,DEMO_DECK_RAW,
   buildSetupModel:globalThis.SMC_CORE?.buildSetupModel,
   TYPE_ORDER,MODE_INFO,QuestionTypes,TIME_LIMIT_MAX_MINUTES,getChapters,matchesChapter,matchesSourceScope,

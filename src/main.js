@@ -20,6 +20,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const sessionTiming = await import('./domain/session/timing.js');
   const router = await import('./core/router.js');
   const store = await import('./core/store.js');
+  const appState = await import('./core/app-state.js');
   const settings = await import('./core/settings.js');
   const progress = await import('./core/progress.js');
   const progressCollections = await import('./domain/progress/collections.js');
@@ -49,7 +50,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   win.SMC_SELECTION = selection;
   win.SMC_DECK = { ...deck, ...deckAdapter, ...deckRegistry, ...deckMedia };
   win.SMC_SESSION = { ...session, ...sessionTiming };
-  win.SMC_CORE = { ...router, ...store, ...settings, ...progress, ...progressCollections, ...viewRuntime, ...setupModel };
+  win.SMC_CORE = { ...router, ...store, ...appState, ...settings, ...progress, ...progressCollections, ...viewRuntime, ...setupModel };
   win.SMC_PROGRESS = { ...progressStatistics, ...progressHistory, ...progressStreak, ...progressExport };
   win.SMC_STATS = statsView;
   win.SMC_VIEWS = views;
