@@ -60,39 +60,6 @@ export function deriveProgressTotals(sessions) {
   return { totals, questionStats };
 }
 
-/** Normalize notebook collections without retaining duplicate or empty IDs. */
-export function normalizeNotebookMap(book, normalizeUidList = (list) => Array.isArray(list) ? [...new Set(list.filter(Boolean).map(String))] : []) {
-  const output = {};
-  if (!book || typeof book !== 'object' || Array.isArray(book)) return output;
-  for (const deckId of Object.keys(book)) {
-    if (!safeMapKey(deckId)) continue;
-    const ids = normalizeUidList(book[deckId]);
-    output[deckId] = Array.isArray(ids) ? [...new Set(ids.map(safeMapKey).filter(Boolean))] : [];
-  }
-  return output;
-}
-
-/** Rebuild wrong-book membership in chronological order while honoring wrong-only retries. */
-export function deriveWrongBookFromSessions(sessions, baseBook = {}, normalizeUidList) {
-  const output = normalizeNotebookMap(baseBook, normalizeUidList);
-  const ordered = (Array.isArray(sessions) ? sessions : []).filter((session) => session && typeof session === 'object' && safeMapKey(session.deckId))
-    .slice().sort((left, right) => (Number(left.startedAt || left.endedAt) || 0) - (Number(right.startedAt || right.endedAt) || 0));
-  for (const session of ordered) {
-    const deckId = safeMapKey(session.deckId);
-    const list = ownOrCreate(output, deckId, () => []);
-    for (const detail of Array.isArray(session.details) ? session.details : []) {
-      const uid = safeMapKey(detail?.uid);
-      if (!uid) continue;
-      if (detail.status === 'no' && !list.includes(uid)) list.push(uid);
-      if (session.sourceScope === 'wrong' && detail.status === 'ok') {
-        const index = list.indexOf(uid);
-        if (index >= 0) list.splice(index, 1);
-      }
-    }
-  }
-  return output;
-}
-
 /** Produce a clean portable progress snapshot derived from its surviving sessions. */
 export function sanitizeProgressForExport(progress, { deepClone, recomputeStreak, normalizeNotebookMap:normalizeBook, deriveWrongBook } = {}) {
   if (typeof deepClone !== 'function' || typeof recomputeStreak !== 'function' || typeof normalizeBook !== 'function' || typeof deriveWrongBook !== 'function') {

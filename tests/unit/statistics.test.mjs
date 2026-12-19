@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
-import { classifyProgressImport, deleteSessionFromHistory, mergeCardAnnotations, mergeNotebookMaps, mergeProgressHistory, mergeSessionHistory } from '../../src/domain/progress/history.js';
+import { aggregateByType, deriveProgressTotals, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
+import { classifyProgressImport, deleteSessionFromHistory, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeProgressHistory, mergeSessionHistory, normalizeNotebookMap } from '../../src/domain/progress/history.js';
 import { advanceStreak, deriveProgressState, recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
