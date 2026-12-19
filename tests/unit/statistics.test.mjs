@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType, classifyProgressImport, deleteSessionFromHistory, deriveProgressTotals, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeProgressHistory, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
+import { aggregateByType, deriveProgressTotals, deriveWrongBookFromSessions, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
+import { classifyProgressImport, deleteSessionFromHistory, mergeCardAnnotations, mergeNotebookMaps, mergeProgressHistory, mergeSessionHistory } from '../../src/domain/progress/history.js';
 import { advanceStreak, deriveProgressState, recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
@@ -138,7 +139,7 @@ test('progress history merge coordinates tombstones, notebooks, and annotation p
     reviewBook:{d:['import-review']},
     wrongBook:{d:['retry']},
     cardAnnotations:{d:{q:'imported note',other:'new note'}}
-  });
+  }, { normalizeNotebookMap, deriveWrongBook:deriveWrongBookFromSessions });
   assert.deepEqual(result.sessions,[{id:'remote',startedAt:3,deckId:'d',details:[{uid:'new-wrong',status:'no'}]},{id:'local',startedAt:2}]);
   assert.deepEqual(result.deletedSessionIds,['gone']);
   assert.equal(result.addedCount,1);

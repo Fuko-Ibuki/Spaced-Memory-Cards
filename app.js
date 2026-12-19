@@ -3984,7 +3984,9 @@ async function importConfigObj(incoming, opts={}){
 }
 async function importHistoryObj(progressObj, opts={}){
   if (!progressObj || !Array.isArray(progressObj.sessions)) throw new Error('文件内容不是合法的学习记录');
-  const merged=globalThis.SMC_PROGRESS.mergeProgressHistory(App.progress,progressObj,300);
+  const merged=globalThis.SMC_PROGRESS.mergeProgressHistory(App.progress,progressObj,{
+    limit:300,normalizeNotebookMap,deriveWrongBook:deriveWrongBookFromSessions
+  });
   App.progress.deletedSessionIds=merged.deletedSessionIds;
   App.progress.sessions=merged.sessions;
   App.progress.reviewBook=merged.reviewBook;

@@ -22,6 +22,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   const settings = await import('./core/settings.js');
   const progress = await import('./core/progress.js');
   const progressStatistics = await import('./domain/progress/statistics.js');
+  const progressHistory = await import('./domain/progress/history.js');
   const progressStreak = await import('./domain/progress/streak.js');
   const viewRuntime = await import('./ui/view-runtime.js');
   const views = await import('./ui/views.js');
@@ -45,7 +46,7 @@ export async function startApp(win = globalThis.window, doc = globalThis.documen
   win.SMC_DECK = { ...deck, ...deckAdapter, ...deckRegistry, ...deckMedia };
   win.SMC_SESSION = session;
   win.SMC_CORE = { ...router, ...store, ...settings, ...progress, ...viewRuntime, ...setupModel };
-  win.SMC_PROGRESS = { ...progressStatistics, ...progressStreak };
+  win.SMC_PROGRESS = { ...progressStatistics, ...progressHistory, ...progressStreak };
   win.SMC_STATS = statsView;
   win.SMC_VIEWS = views;
   views.registerView('load', (container) => loadView.renderLoadView(container, win.SMC_VIEW_CONTEXT || {}));
