@@ -80,3 +80,20 @@ test('progress merge combines notebooks without duplicates and lets imported ann
   assert.deepEqual(mergeCardAnnotations(currentAnnotations,incomingAnnotations),{d:{q1:'imported',q2:'keep'},other:{q9:'new'},invalid:{}});
   assert.deepEqual(currentBooks.reviewBook.d,['q1','q2']);
 });
+
+test('progress maps ignore prototype-reserved IDs and tolerate malformed session details', () => {
+  const hostile = JSON.parse('{"__proto__":{"polluted":true},"constructor":["constructor","q1"],"safe":["__proto__","q2"]}');
+  assert.deepEqual(normalizeNotebookMap(hostile), { safe:['q2'] });
+  const totals = deriveProgressTotals([
+    null,
+    { deckId:'__proto__', details:[{uid:'q1',status:'no'}] },
+    { deckId:'safe', details:{uid:'broken'} },
+    { deckId:'safe', details:[{uid:'constructor',status:'no'},{uid:'q2',status:'ok'}] },
+  ]);
+  assert.deepEqual(Object.keys(totals.questionStats), ['safe']);
+  assert.deepEqual(totals.questionStats.safe.q2,{attempts:1,correct:1,wrong:0,mid:0,lastStatus:'ok',lastAt:0});
+  assert.equal(Object.prototype.polluted, undefined);
+  assert.deepEqual(deriveWrongBookFromSessions([{deckId:'__proto__',details:[{uid:'q1',status:'no'}]},{deckId:'safe',details:{}}]),{safe:[]});
+  assert.deepEqual(mergeNotebookMaps({reviewBook:hostile},{}),{reviewBook:{safe:['q2']}});
+  assert.deepEqual(mergeCardAnnotations(JSON.parse('{"__proto__":{"q":"bad"},"safe":{"__proto__":"bad","q":"ok"}}'),{}),{safe:{q:'ok'}});
+});
