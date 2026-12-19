@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultProgress, getCardAnnotation, getNotebookEntries, hasNotebookEntry, normalizeProgress, recordQuestionAttempts, setCardAnnotation, updateNotebook, updateWrongBookFromRecord } from '../../src/core/progress.js';
+import { addSessionTotals, defaultProgress, getCardAnnotation, getNotebookEntries, hasNotebookEntry, normalizeProgress, recordQuestionAttempts, setCardAnnotation, updateNotebook, updateWrongBookFromRecord } from '../../src/core/progress.js';
 
 test('progress defaults initialize streak, records, totals, and books', () => {
   const p = defaultProgress();
@@ -96,4 +96,17 @@ test('wrong-book session updates add failures and clear successful wrong-only re
   });
   assert.deepEqual(book, { deck:['old','new'] });
   assert.deepEqual(updateWrongBookFromRecord({}, { deckId:'__proto__', details:[{uid:'bad', status:'no'}] }), {});
+});
+
+test('session totals add one record and repair malformed existing counters', () => {
+  const previous = { totalSessions:2, totalQuestionsAnswered:5, totalScorePoints:4, totalMaxPoints:8, totalTimeMs:500 };
+  assert.deepEqual(addSessionTotals(previous, {
+    totalQuestions:3, score:2, maxScore:3, durationMs:250
+  }), {
+    totalSessions:3, totalQuestionsAnswered:8, totalScorePoints:6, totalMaxPoints:11, totalTimeMs:750
+  });
+  assert.deepEqual(previous, { totalSessions:2, totalQuestionsAnswered:5, totalScorePoints:4, totalMaxPoints:8, totalTimeMs:500 });
+  assert.deepEqual(addSessionTotals({ totalSessions:'bad' }, { totalQuestions:'2', score:NaN }), {
+    totalSessions:1, totalQuestionsAnswered:2, totalScorePoints:0, totalMaxPoints:0, totalTimeMs:0
+  });
 });

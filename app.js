@@ -2294,11 +2294,7 @@ async function finalizeSession(){
   App.progress.streak = newStreak;
   App.progress.sessions.unshift(record);
   if (App.progress.sessions.length>300) App.progress.sessions.length = 300;
-  App.progress.totals.totalSessions++;
-  App.progress.totals.totalQuestionsAnswered += record.totalQuestions;
-  App.progress.totals.totalScorePoints += record.score;
-  App.progress.totals.totalMaxPoints += record.maxScore;
-  App.progress.totals.totalTimeMs += record.durationMs;
+  App.progress.totals=globalThis.SMC_CORE.addSessionTotals(App.progress.totals, record);
   updateQuestionStatsFromRecord(record);
   applyNotebookUpdatesFromRecord(record);
   await saveProgress();

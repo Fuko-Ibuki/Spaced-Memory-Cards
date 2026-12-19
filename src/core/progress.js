@@ -2,6 +2,20 @@ export function defaultProgress() {
   return { streak: { current: 0, longest: 0, lastDate: null }, sessions: [], deletedSessionIds: [], totals: { totalSessions: 0, totalQuestionsAnswered: 0, totalScorePoints: 0, totalMaxPoints: 0, totalTimeMs: 0 }, reviewBook: {}, wrongBook: {}, questionStats: {}, cardAnnotations: {} };
 }
 
+export function addSessionTotals(totals, record) {
+  const output = totals && typeof totals === 'object' && !Array.isArray(totals)
+    ? { ...totals } : defaultProgress().totals;
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return output;
+  const finiteOrZero = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
+  return {
+    totalSessions: finiteOrZero(output.totalSessions) + 1,
+    totalQuestionsAnswered: finiteOrZero(output.totalQuestionsAnswered) + finiteOrZero(record.totalQuestions),
+    totalScorePoints: finiteOrZero(output.totalScorePoints) + finiteOrZero(record.score),
+    totalMaxPoints: finiteOrZero(output.totalMaxPoints) + finiteOrZero(record.maxScore),
+    totalTimeMs: finiteOrZero(output.totalTimeMs) + finiteOrZero(record.durationMs)
+  };
+}
+
 export function recordQuestionAttempts(questionStats, record) {
   const output = questionStats && typeof questionStats === 'object' && !Array.isArray(questionStats)
     ? questionStats : {};
