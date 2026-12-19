@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceSession, appendResult, buildSessionRecord, createSession } from '../../src/domain/session/lifecycle.js';
+import { activeElapsedMs, timeRemainingMs } from '../../src/domain/session/timing.js';
 
 test('session factory initializes a resumable study state from injected inputs', () => {
   const queue = [{ uid: 'q1', question: 'A' }];
@@ -9,6 +10,14 @@ test('session factory initializes a resumable study state from injected inputs',
   assert.equal(session.timeLimitMs, 300000);
   assert.deepEqual(session.paperUids, ['q1']);
   assert.notEqual(session.baseSrs, session.queue);
+});
+
+test('session timing excludes pauses and returns no remaining timer for untimed sessions', () => {
+  const session = { startedAt:100, pausedMs:50, paused:true, pausedAt:900, timeLimitEnabled:true, timeLimitMs:1000 };
+  assert.equal(activeElapsedMs(session,1000),750);
+  assert.equal(timeRemainingMs(session,1000),250);
+  assert.equal(timeRemainingMs({startedAt:100},1000),null);
+  assert.equal(activeElapsedMs(null,1000),0);
 });
 
 test('result recording updates by uid and lifecycle advancement requeues or finishes', () => {

@@ -10,6 +10,8 @@ test('legacy result and card advancement delegate to extracted session module', 
   assert.match(source, /SMC_SESSION\.createSession/);
   assert.match(source, /SMC_SESSION\.buildSessionRecord\(sess/);
   assert.match(source, /SMC_SESSION\.resultStatus\(r\)/);
+  assert.match(source, /SMC_SESSION\.activeElapsedMs\(sess,now\)/);
+  assert.match(source, /SMC_SESSION\.timeRemainingMs\(sess,now\)/);
   assert.doesNotMatch(source, /queue\.shift\(\).*completedUids/);
   const session = { mode: 'learn', queue: [{ uid: 'a' }], results: [] };
   appendResult(session, { uid: 'a' }, { isCorrect: true });

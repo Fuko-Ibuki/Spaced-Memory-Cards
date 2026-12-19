@@ -2156,15 +2156,13 @@ function renderQuizView(container){
 }
 
 function sessionActiveElapsedMs(sess, now=Date.now()){
-  const pausedMs = (sess.pausedMs||0) + (sess.paused && sess.pausedAt ? now-sess.pausedAt : 0);
-  return Math.max(0, now-(sess.startedAt||now)-pausedMs);
+  return globalThis.SMC_SESSION.activeElapsedMs(sess,now);
 }
 function formatSessionElapsed(sess, now=Date.now()){
   return Utils.fmtClock(sessionActiveElapsedMs(sess, now));
 }
 function sessionTimeRemainingMs(sess, now=Date.now()){
-  if (!sess || !sess.timeLimitEnabled || !(sess.timeLimitMs>0)) return null;
-  return Math.max(0, sess.timeLimitMs-sessionActiveElapsedMs(sess, now));
+  return globalThis.SMC_SESSION.timeRemainingMs(sess,now);
 }
 function formatSessionClock(sess, now=Date.now()){
   const remaining = sessionTimeRemainingMs(sess, now);
