@@ -12,9 +12,9 @@ const QuestionTypes = {
   essay:          { label:'综合分析题', short:'综合分析', objective:false, defaultPoints:10, icon:'📑' }
 };
 const TYPE_ORDER = ['fillInTheBlank','singleChoice','reading','multipleChoice','trueFalse','shortAnswer','essay'];
-const SRS_INTERVAL_DAYS = globalThis.SMC_SRS?.SRS_INTERVAL_DAYS || [0,1,2,4,7,14,30,60]; // index = 记忆等级(level)
-const RATING_TO_PCT = globalThis.SMC_SRS?.RATING_TO_PERCENT || { again:0, hard:50, good:80, easy:100 };
-const SELF_GRADE_FRACTION = globalThis.SMC_SRS?.SELF_GRADE_FRACTION || { again:0, hard:1/3, good:2/3, easy:1 };
+const SRS_INTERVAL_DAYS = globalThis.SMC_SRS.SRS_INTERVAL_DAYS; // index = 记忆等级(level)
+const RATING_TO_PCT = globalThis.SMC_SRS.RATING_TO_PERCENT;
+const SELF_GRADE_FRACTION = globalThis.SMC_SRS.SELF_GRADE_FRACTION;
 const TIME_LIMIT_MAX_MINUTES = 240;
 const LEARNING_MODE_KEYS = ['flashcard','learn','test'];
 const STORAGE_KEYS = { settings:'settings', progress:'progress', lastDeck:'lastDeck', deckRegistry:'deckRegistry', deckLibrary:'deckLibrary', activeSession:'activeSession', notesPackage:'notesPackage', notesBookmarks:'notesBookmarks', notesHighlights:'notesHighlights', notesImageZoom:'notesImageZoom', notesScrollY:'notesScrollY', notesReadingState:'notesReadingState', notesTocCollapsed:'notesTocCollapsed', notesTocFavoritesOnly:'notesTocFavoritesOnly', currentView:'currentView', recordDetailId:'recordDetailId' };
@@ -1035,24 +1035,13 @@ async function clearActiveSessionDraft(){
    §6. 间隔重复(SRS) & 连续学习天数(Streak) 逻辑
    ============================================================ */
 function applySrsRating(cardState, rating, now){
-  if (globalThis.SMC_SRS?.applySrsRating) return globalThis.SMC_SRS.applySrsRating(cardState, rating, now);
-  now = now || Date.now();
-  let { level=0, reviewCount=0 } = cardState || {};
-  let requeue = false;
-  if (rating==='again'){ level=0; requeue=true; }
-  else if (rating==='hard'){ level=Math.max(0,level); }
-  else if (rating==='good'){ level=Math.min(SRS_INTERVAL_DAYS.length-1, level+1); }
-  else if (rating==='easy'){ level=Math.min(SRS_INTERVAL_DAYS.length-1, level+2); }
-  const days = SRS_INTERVAL_DAYS[level];
-  const dueAt = requeue ? now : now + days*86400000;
-  return { level, dueAt, reviewCount:reviewCount+1, lastRating:rating, requeue, intervalDays:days };
+  return globalThis.SMC_SRS.applySrsRating(cardState,rating,now ?? Date.now());
 }
 function dueCount(deck, srs, now){
-  now = now || Date.now();
-  return deck.questions.filter(q => !srs[q.uid] || srs[q.uid].dueAt<=now).length;
+  return globalThis.SMC_SRS.dueCount(deck,srs,now ?? Date.now());
 }
 function updateStreak(streakState, nowTs){
-  return globalThis.SMC_PROGRESS.advanceStreak(streakState,nowTs || Date.now(),{dateKey:Utils.todayStr.bind(Utils)});
+  return globalThis.SMC_PROGRESS.advanceStreak(streakState,nowTs ?? Date.now(),{dateKey:Utils.todayStr.bind(Utils)});
 }
 
 /* ============================================================
