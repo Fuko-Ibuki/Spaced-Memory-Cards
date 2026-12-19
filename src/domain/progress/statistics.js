@@ -4,6 +4,9 @@ const safeMapKey = (value) => {
   const key = String(value).trim();
   return key && !RESERVED_MAP_KEYS.has(key) ? key : '';
 };
+const normalizeIdList = (value) => Array.isArray(value)
+  ? [...new Set(value.map(safeMapKey).filter(Boolean))]
+  : [];
 const ownOrCreate = (object, key, create) => {
   if (!Object.hasOwn(object, key)) object[key] = create();
   return object[key];
@@ -95,9 +98,13 @@ export function sanitizeProgressForExport(progress, { deepClone, recomputeStreak
   if (typeof deepClone !== 'function' || typeof recomputeStreak !== 'function' || typeof normalizeBook !== 'function' || typeof deriveWrongBook !== 'function') {
     throw new TypeError('Progress export dependencies are required');
   }
-  const output = deepClone(progress || {});
-  const deletedIds = new Set(output.deletedSessionIds || []);
-  output.sessions = (output.sessions || []).filter((session) => session?.id && !deletedIds.has(session.id));
+  const cloned = deepClone(progress || {});
+  const output = objectMap(cloned);
+  const deletedIds = new Set(normalizeIdList(output.deletedSessionIds));
+  output.sessions = (Array.isArray(output.sessions) ? output.sessions : []).filter((session) => {
+    const id = safeMapKey(session?.id);
+    return session && typeof session === 'object' && !Array.isArray(session) && id && !deletedIds.has(id);
+  });
   const derived = deriveProgressTotals(output.sessions);
   output.totals = derived.totals;
   output.streak = recomputeStreak(output.sessions);
@@ -109,13 +116,26 @@ export function sanitizeProgressForExport(progress, { deepClone, recomputeStreak
 
 /** Merge imported sessions without resurrecting deleted IDs or duplicating history. */
 export function mergeSessionHistory(existingSessions, incomingSessions, deletedSessionIds = [], incomingDeletedIds = [], limit = 300) {
-  const deletedIds = new Set([...(deletedSessionIds || []), ...(incomingDeletedIds || [])]);
+  const deletedIds = new Set([...normalizeIdList(deletedSessionIds), ...normalizeIdList(incomingDeletedIds)]);
   const existing = Array.isArray(existingSessions) ? existingSessions : [];
   const incoming = Array.isArray(incomingSessions) ? incomingSessions : [];
-  const existingIds = new Set(existing.map((session) => session?.id).filter(Boolean));
-  const added = incoming.filter((session) => session?.id && !deletedIds.has(session.id) && !existingIds.has(session.id));
-  const sessions = existing.filter((session) => session?.id && !deletedIds.has(session.id))
-    .concat(added).sort((left, right) => (right.startedAt || 0) - (left.startedAt || 0)).slice(0, Math.max(0, limit));
+  const existingIds = new Set();
+  const validExisting = existing.filter((session) => {
+    const id = safeMapKey(session?.id);
+    if (!session || typeof session !== 'object' || Array.isArray(session) || !id || deletedIds.has(id) || existingIds.has(id)) return false;
+    existingIds.add(id);
+    return true;
+  });
+  const addedIds = new Set();
+  const added = incoming.filter((session) => {
+    const id = safeMapKey(session?.id);
+    if (!session || typeof session !== 'object' || Array.isArray(session) || !id || deletedIds.has(id) || existingIds.has(id) || addedIds.has(id)) return false;
+    addedIds.add(id);
+    return true;
+  });
+  const timestamp = (session) => Number(session.startedAt || session.endedAt) || 0;
+  const cap = Number.isFinite(Number(limit)) ? Math.max(0, Math.floor(Number(limit))) : 300;
+  const sessions = validExisting.concat(added).sort((left, right) => timestamp(right) - timestamp(left)).slice(0, cap);
   return { sessions, deletedSessionIds:[...deletedIds], addedCount:added.length };
 }
 

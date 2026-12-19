@@ -69,6 +69,18 @@ test('session history merge deduplicates, filters deleted IDs, sorts newest firs
   assert.deepEqual(merged,{sessions:[{id:'new',startedAt:5},{id:'shared',startedAt:2}],deletedSessionIds:['deleted','revived'],addedCount:1});
 });
 
+test('session history merge tolerates malformed collections and deduplicates safe IDs', () => {
+  const result = mergeSessionHistory(
+    [null, {id:'same',startedAt:1}, {id:'same',startedAt:2}, {id:'__proto__',startedAt:3}],
+    {not:'an array'},
+    '__proto__',
+    {deleted:['x']},
+    'invalid'
+  );
+  assert.deepEqual(result,{sessions:[{id:'same',startedAt:1}],deletedSessionIds:[],addedCount:0});
+  assert.deepEqual(mergeSessionHistory([], [{id:'x',startedAt:1},{id:'x',startedAt:2}], [], [], 10).sessions,[{id:'x',startedAt:1}]);
+});
+
 test('progress merge combines notebooks without duplicates and lets imported annotations win', () => {
   const currentBooks = {reviewBook:{d:['q1','q2']},wrongBook:{d:['q3']}};
   const incomingBooks = {reviewBook:{d:['q2','q4'],other:['q5']},wrongBook:{d:['q3','q6']}};
