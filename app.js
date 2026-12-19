@@ -880,7 +880,7 @@ async function clearKnownSrs(){
 }
 
 function normalizeUidList(list){
-  return Array.isArray(list) ? [...new Set(list.filter(Boolean).map(String))] : [];
+  return globalThis.SMC_CORE.normalizeProgressIdList(list);
 }
 function getDeckUidList(kind, deckId){
   const p = App.progress || defaultProgress();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addSessionTotals, defaultProgress, getCardAnnotation, getNotebookEntries, hasNotebookEntry, normalizeProgress, recordQuestionAttempts, setCardAnnotation, updateNotebook, updateWrongBookFromRecord } from '../../src/core/progress.js';
+import { addSessionTotals, defaultProgress, getCardAnnotation, getNotebookEntries, hasNotebookEntry, normalizeProgress, normalizeProgressIdList, recordQuestionAttempts, setCardAnnotation, updateNotebook, updateWrongBookFromRecord } from '../../src/core/progress.js';
 
 test('progress defaults initialize streak, records, totals, and books', () => {
   const p = defaultProgress();
@@ -109,4 +109,9 @@ test('session totals add one record and repair malformed existing counters', () 
   assert.deepEqual(addSessionTotals({ totalSessions:'bad' }, { totalQuestions:'2', score:NaN }), {
     totalSessions:1, totalQuestionsAnswered:2, totalScorePoints:0, totalMaxPoints:0, totalTimeMs:0
   });
+});
+
+test('progress ID list normalization trims, deduplicates, and drops unsafe values', () => {
+  assert.deepEqual(normalizeProgressIdList([' q ', 'q', 4, '__proto__', null, {}, '']), ['q','4']);
+  assert.deepEqual(normalizeProgressIdList('q'), []);
 });

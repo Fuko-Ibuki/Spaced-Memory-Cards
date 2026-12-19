@@ -2,6 +2,15 @@ export function defaultProgress() {
   return { streak: { current: 0, longest: 0, lastDate: null }, sessions: [], deletedSessionIds: [], totals: { totalSessions: 0, totalQuestionsAnswered: 0, totalScorePoints: 0, totalMaxPoints: 0, totalTimeMs: 0 }, reviewBook: {}, wrongBook: {}, questionStats: {}, cardAnnotations: {} };
 }
 
+export function normalizeProgressIdList(value) {
+  const safeKey = (candidate) => {
+    if (typeof candidate !== 'string' && typeof candidate !== 'number') return '';
+    const key = String(candidate).trim();
+    return key && !['__proto__', 'constructor', 'prototype'].includes(key) ? key : '';
+  };
+  return Array.isArray(value) ? [...new Set(value.map(safeKey).filter(Boolean))] : [];
+}
+
 export function addSessionTotals(totals, record) {
   const output = totals && typeof totals === 'object' && !Array.isArray(totals)
     ? { ...totals } : defaultProgress().totals;
