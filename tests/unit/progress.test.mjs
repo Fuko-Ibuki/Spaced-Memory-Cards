@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultProgress, getCardAnnotation, getNotebookEntries, hasNotebookEntry, normalizeProgress, recordQuestionAttempts, setCardAnnotation, updateNotebook } from '../../src/core/progress.js';
+import { defaultProgress, getCardAnnotation, getNotebookEntries, hasNotebookEntry, normalizeProgress, recordQuestionAttempts, setCardAnnotation, updateNotebook, updateWrongBookFromRecord } from '../../src/core/progress.js';
 
 test('progress defaults initialize streak, records, totals, and books', () => {
   const p = defaultProgress();
@@ -85,4 +85,15 @@ test('notebook reads return normalized copies and ignore malformed collections',
   assert.deepEqual(book.deck, ['q','q',null,'__proto__',4]);
   assert.deepEqual(getNotebookEntries(book, 'constructor'), []);
   assert.deepEqual(getNotebookEntries(['bad'], 'deck'), []);
+});
+
+test('wrong-book session updates add failures and clear successful wrong-only retries', () => {
+  let book = { deck:['old','retry'] };
+  book = updateWrongBookFromRecord(book, {
+    deckId:'deck', sourceScope:'wrong', details:[
+      {uid:'retry', status:'ok'}, {uid:'new', status:'no'}, {uid:'keep', status:'mid'}, null
+    ]
+  });
+  assert.deepEqual(book, { deck:['old','new'] });
+  assert.deepEqual(updateWrongBookFromRecord({}, { deckId:'__proto__', details:[{uid:'bad', status:'no'}] }), {});
 });

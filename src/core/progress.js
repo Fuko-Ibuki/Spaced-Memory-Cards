@@ -109,6 +109,18 @@ export function getNotebookEntries(book, deckId) {
   return [...new Set(book[deckKey].map(safeKey).filter(Boolean))];
 }
 
+export function updateWrongBookFromRecord(book, record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return book && typeof book === 'object' && !Array.isArray(book) ? book : {};
+  const deckId = record.deckId;
+  let output = book && typeof book === 'object' && !Array.isArray(book) ? book : {};
+  for (const detail of Array.isArray(record.details) ? record.details : []) {
+    if (!detail || typeof detail !== 'object' || Array.isArray(detail)) continue;
+    if (detail.status === 'no') output = updateNotebook(output, deckId, detail.uid, 'add');
+    if (record.sourceScope === 'wrong' && detail.status === 'ok') output = updateNotebook(output, deckId, detail.uid, 'remove');
+  }
+  return output;
+}
+
 export function normalizeProgress(saved) {
   const base = defaultProgress();
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return base;

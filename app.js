@@ -2285,14 +2285,7 @@ function updateQuestionStatsFromRecord(record){
   App.progress.questionStats = globalThis.SMC_CORE.recordQuestionAttempts(App.progress.questionStats, record);
 }
 function applyNotebookUpdatesFromRecord(record){
-  const wrongList = getDeckUidList('wrong', record.deckId);
-  record.details.forEach(d=>{
-    if (d.status==='no' && !wrongList.includes(d.uid)) wrongList.push(d.uid);
-    if (record.sourceScope==='wrong' && d.status==='ok'){
-      const idx = wrongList.indexOf(d.uid);
-      if (idx>=0) wrongList.splice(idx, 1);
-    }
-  });
+  App.progress.wrongBook=globalThis.SMC_CORE.updateWrongBookFromRecord(App.progress.wrongBook, record);
 }
 async function finalizeSession(){
   const sess = App.session;
