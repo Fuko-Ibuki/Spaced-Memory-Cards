@@ -13,13 +13,18 @@ export function normalizeDeck(raw, { typeOrder = DEFAULT_TYPES, questionTypes = 
   const source = adapt(raw?.data && typeof raw.data === 'object' ? raw.data : raw);
   if (!source || typeof source !== 'object') throw new Error('数据格式无法识别：既不是题库对象，也不是标准模块导出。');
   if (!typeOrder.some((type) => Array.isArray(source[type]) && source[type].length)) throw new Error('未在文件中找到任何题目数组。');
-  const questions = []; const byType = {}; const skipped = [];
+  const questions = []; const byType = {}; const skipped = []; const seenUids = new Set();
   for (const type of typeOrder) {
     byType[type] = [];
     for (const [index, item] of (Array.isArray(source[type]) ? source[type] : []).entries()) {
-      const uid = `${type}-${item.id != null ? item.id : index}`;
+      if (!item || typeof item !== 'object' || Array.isArray(item)) { skipped.push(`${type}-${index}:题目记录格式无效`); continue; }
+      const rawId = item.id != null ? item.id : index;
+      if (!['string', 'number'].includes(typeof rawId) || (typeof rawId === 'number' && !Number.isFinite(rawId))) { skipped.push(`${type}-${index}:题目 ID 格式无效`); continue; }
+      const normalizedId = String(rawId).trim() || String(index);
+      const uid = `${type}-${normalizedId}`;
+      if (seenUids.has(uid)) { skipped.push(`${uid}:题目 ID 重复`); continue; }
       const question = {
-        uid, rawId: item.id != null ? item.id : index, type, chapter: String(item.chapter || '').trim(),
+        uid, rawId, type, chapter: String(item.chapter || '').trim(),
         question: cleanText(item.question || (Array.isArray(item.content) ? contentPrompt(item.content) : '') || item.prompt || item.title || '').trim(),
         content: Array.isArray(item.content) ? item.content : null,
         explanation: item.explanation ? normalizeContent(item.explanation) : null,
@@ -48,6 +53,7 @@ export function normalizeDeck(raw, { typeOrder = DEFAULT_TYPES, questionTypes = 
         question.reference = plainAnswer(item.answer).trim();
         if (!question.reference) { skipped.push(`${uid}:缺少参考答案`); continue; }
       }
+      seenUids.add(uid);
       questions.push(question); byType[type].push(question);
     }
   }

@@ -21,3 +21,18 @@ test('deck normalizer returns precise skipped details and stable fingerprint', (
   const meta = { title: 'T', version: '1' }; const questions = [{ type: 'trueFalse', rawId: 1, chapter: '', question: 'Q', answer: true }];
   assert.equal(deckFingerprint(meta, questions), deckFingerprint(meta, questions));
 });
+
+test('deck normalizer skips malformed rows and prevents stable UID collisions', () => {
+  const deck = normalize({ singleChoice: [
+    { id: 'same', question: 'First', options: ['A', 'B'], answer: 0 },
+    null,
+    { id: ' same ', question: 'Duplicate', options: ['A', 'B'], answer: 0 },
+    { id: {}, question: 'Malformed ID', options: ['A', 'B'], answer: 0 },
+    { id: 'last', question: 'Last', options: ['A', 'B'], answer: 1 },
+  ] });
+  assert.deepEqual(deck.questions.map((question) => question.uid), ['singleChoice-same', 'singleChoice-last']);
+  assert.equal(deck.skipped.length, 3);
+  assert.match(deck.skipped[0], /格式无效/);
+  assert.match(deck.skipped[1], /ID 重复/);
+  assert.match(deck.skipped[2], /ID 格式无效/);
+});
