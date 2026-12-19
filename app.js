@@ -1072,8 +1072,7 @@ function flushNotesScrollPosition(){ notesScrollController?.flush(); }
 function restoreNotesScrollPosition(){ notesScrollController?.restore(); }
 notesScrollController?.bind();
 function renderViewContent(viewName,view){
-  if(globalThis.SMC_VIEWS?.renderView) return globalThis.SMC_VIEWS.renderView(viewName,view);
-  if(viewName==='load')renderLoadView(view);else if(viewName==='setup')renderSetupView(view);else if(viewName==='quiz')renderQuizView(view);else if(viewName==='grading')renderGradingView(view);else if(viewName==='report')renderReportView(view);else if(viewName==='stats')renderStatsView(view);else if(viewName==='notes')renderNotesView(view);else if(viewName==='settings')renderSettingsView(view);else if(viewName==='record')renderRecordDetailView(view);else if(viewName==='browse')renderBrowseView(view);else renderLoadView(view);
+  return globalThis.SMC_VIEWS.renderView(viewName,view);
 }
 function renderNav(){
   const nav = document.getElementById('topnav');
