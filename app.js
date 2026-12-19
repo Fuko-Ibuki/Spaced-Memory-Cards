@@ -639,9 +639,7 @@ function choiceAnswerList(options, answer){
   return resolveChoiceAnswerIndex(options, text)>=0 ? [text] : text.split(/[,\s、，]+/).filter(Boolean);
 }
 function deckFingerprint(meta,questions){
-  if(globalThis.SMC_DECK?.deckFingerprint) return globalThis.SMC_DECK.deckFingerprint(meta,questions);
-  const title=meta.title||'untitled',version=meta.version||'',signature=questions.map(q=>{const options=q.options?q.options.map(o=>`${o.text}:${o.correct?'1':'0'}`).join('~'):'';const answers=q.answers?q.answers.join('~'):'';return [q.type,q.rawId,q.chapter,q.question,options,q.answer??'',answers,q.reference||''].join('::');}).join('||');
-  return [title,version,questions.length,signature].join('::');
+  return globalThis.SMC_DECK.deckFingerprint(meta,questions);
 }
 function normalizeDeck(raw,sourceName){
   if(globalThis.SMC_DECK?.normalizeDeck) return globalThis.SMC_DECK.normalizeDeck(raw,{typeOrder:TYPE_ORDER,questionTypes:QuestionTypes,adapt:adaptDeckV2,cleanText:cleanDeckText,plainAnswer,normalizeContent,contentPrompt,resolveChoice:resolveChoiceAnswerIndex,answerList:choiceAnswerList,hash:Utils.hashStr,filename:sourceName||'未命名题库'});
