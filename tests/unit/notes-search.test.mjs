@@ -21,3 +21,16 @@ test('notes search snippets strip markup and focus around a matching phrase', ()
   assert.equal(snippet.length,122);
   assert.equal(buildNotesSearchSnippet('<p>短内容</p>','短'),'短内容');
 });
+
+test('notes search tolerates malformed packages and bounds invalid result limits', () => {
+  assert.deepEqual(searchNotes({ sections: 'broken' }, 'text'), []);
+  assert.deepEqual(searchNotes({ sections: [null, { articles: 'broken' }] }, 'text'), []);
+  assert.deepEqual(searchNotes(pack, '常数变易法', Number.NaN), ['a', 'c'].map((id) => ({
+    article: pack.sections.flatMap((section) => section.articles).find((article) => article.id === id),
+    section: pack.sections.find((section) => section.articles.some((article) => article.id === id))
+  })));
+  assert.equal(buildNotesSearchSnippet('abcdef', 'cd', { maxLength: -2 }), '');
+  assert.equal(buildNotesSearchSnippet('abcdef', 'cd', { maxLength: 2, context: -1 }), '…cd…');
+  assert.deepEqual(searchNotes(pack, '常数变易法', Symbol('invalid-limit')).length, 2);
+  assert.equal(buildNotesSearchSnippet('短文', '短', null), '短文');
+});

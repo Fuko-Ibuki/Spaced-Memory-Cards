@@ -1,21 +1,38 @@
 export function noteArticleMatchesQuestion(article, question) {
   if (!article || !question) return false;
-  return Boolean((article.questionId && (String(question.uid) === String(article.questionId) || String(question.rawId) === String(article.questionId))) ||
-    String(question.uid) === String(article.id) || String(question.rawId) === String(article.id) || question.question === article.title);
+  const matchesId = (questionId, articleId) => questionId != null && questionId !== ''
+    && articleId != null && articleId !== '' && String(questionId) === String(articleId);
+  return Boolean(
+    matchesId(question.uid, article.questionId) || matchesId(question.rawId, article.questionId)
+    || matchesId(question.uid, article.id) || matchesId(question.rawId, article.id)
+    || (typeof question.question === 'string' && typeof article.title === 'string' && question.question === article.title)
+  );
 }
 
 export function mergeNoteArticles(existingPackage, incomingPackage) {
-  const existingSections = existingPackage?.sections || [];
-  const seen = new Set(existingSections.flatMap((section) => (section.articles || []).map((article) => `${article.questionId || article.id}|${article.title}|${article.body}`)));
-  const freshSections = (incomingPackage.sections || []).map((section) => ({
+  if (!incomingPackage || typeof incomingPackage !== 'object' || Array.isArray(incomingPackage)) {
+    return { package: existingPackage || null, added: 0 };
+  }
+  const sectionsOf = (value) => Array.isArray(value?.sections)
+    ? value.sections.filter((section) => section && typeof section === 'object' && !Array.isArray(section))
+    : [];
+  const articlesOf = (section) => Array.isArray(section?.articles)
+    ? section.articles.filter((article) => article && typeof article === 'object' && !Array.isArray(article))
+    : [];
+  const articleKey = (article) => JSON.stringify([
+    article.questionId ?? article.id ?? '', article.title ?? '', article.body ?? ''
+  ]);
+  const existingSections = sectionsOf(existingPackage);
+  const seen = new Set(existingSections.flatMap((section) => articlesOf(section).map(articleKey)));
+  const freshSections = sectionsOf(incomingPackage).map((section) => ({
     ...section,
     sourceTimestamp: incomingPackage.importedAt,
     sourceName: incomingPackage.sourceName,
     sourceSubject: incomingPackage.subject || '',
     sourceKey: incomingPackage.sourceKey,
     sourceLabel: incomingPackage.sourceLabel,
-    articles: (section.articles || []).filter((article) => {
-      const key = `${article.questionId || article.id}|${article.title}|${article.body}`;
+    articles: articlesOf(section).filter((article) => {
+      const key = articleKey(article);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;

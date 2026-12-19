@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adaptDeckV2, contentPrompt, parseDeckJson, plainAnswer } from '../../src/domain/deck/adapter.js';
+import { adaptDeckV2, contentPrompt, hasLegacyObjectAnswer, normalizeContent, parseDeckJson, plainAnswer } from '../../src/domain/deck/adapter.js';
 import { normalizeDeck } from '../../src/domain/deck/normalize.js';
 
 test('v2 adapter preserves source order, question IDs and answer key mapping', () => {
@@ -18,6 +18,16 @@ test('JSON adapter formats content blocks and rejects executable source text', (
   assert.equal(contentPrompt([{ type: 'text', text: 'x=' }, { type: 'math', latex: '2' }, { type: 'lineBreak' }, { type: 'blank' }]), 'x=2\n___');
   assert.equal(plainAnswer({ value: 42 }), '42');
   assert.throws(() => parseDeckJson('module.exports = {}'), /仅支持 JSON/);
+});
+
+test('deck content helpers normalize without mutating caller blocks and detect legacy object answers', () => {
+  const block = { type: 'text', text: 'x' };
+  const normalized = normalizeContent([block, null]);
+  assert.deepEqual(normalized, [block]);
+  assert.notEqual(normalized[0], block);
+  assert.deepEqual(normalizeContent('plain'), [{ type: 'text', text: 'plain' }]);
+  assert.equal(hasLegacyObjectAnswer({ questions: [{ reference: '[object Object]' }] }), true);
+  assert.equal(hasLegacyObjectAnswer({ questions: [{ reference: 'answer' }] }), false);
 });
 
 test('canonical SMC-QBank JSON flows through the same tested v2 adapter', () => {

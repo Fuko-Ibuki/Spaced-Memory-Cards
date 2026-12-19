@@ -29,6 +29,17 @@ test('notes view model derives stable source keys and removes empty sections', (
   assert.deepEqual(result.groups,[]);
 });
 
+test('notes view model tolerates malformed packages, article arrays, and bookmark state', () => {
+  const model = buildNotesPageModel({ sections: [null, { sourceLabel: 'bad', articles: 'broken' }] }, {
+    notesFilter: { bookmarked: true }, notesBookmarks: null, notesTocFavoritesOnly: true
+  });
+  assert.deepEqual(model.noteSources, [{ key: 'file:bad', label: 'bad' }]);
+  assert.deepEqual(model.filteredSections, []);
+  assert.deepEqual(model.visibleTocGroups, []);
+  assert.deepEqual(buildNotesVisibleSections({ sections: 'broken' }, { bookmarks: null }), { sections: [], groups: [] });
+  assert.deepEqual(filterNotesSections([null], { bookmarks: null }), []);
+});
+
 test('notes filters compose subject, type, bookmark, and body query without changing order', () => {
   const sections = [
     { id:'s1', sourceSubject:'数学', articles:[

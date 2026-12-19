@@ -14,7 +14,8 @@ export function safeNoteUrl(value, kind, { allowRemoteImages = false, allowedHos
   try { url = new URL(raw, baseUrl); } catch { return ''; }
   if (kind === 'a' && (url.protocol === 'https:' || url.protocol === 'mailto:')) return raw;
   if (kind !== 'img' || url.protocol !== 'https:' || !allowRemoteImages) return '';
-  const hosts = new Set(allowedHosts.map((host) => String(host).trim().toLowerCase()));
+  const hosts = new Set((Array.isArray(allowedHosts) ? allowedHosts : [])
+    .map((host) => String(host).trim().toLowerCase()).filter(Boolean));
   return hosts.has(url.hostname.toLowerCase()) ? raw : '';
 }
 

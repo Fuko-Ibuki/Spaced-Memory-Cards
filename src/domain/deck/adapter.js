@@ -43,10 +43,16 @@ export function contentPrompt(blocks) {
   }).join('');
 }
 
-function normalizeContent(value) {
+export function normalizeContent(value) {
   return Array.isArray(value)
     ? value.filter((block) => block && typeof block === 'object').map((block) => ({ ...block }))
     : [{ type: 'text', text: String(value ?? '') }];
+}
+
+export function hasLegacyObjectAnswer(deck) {
+  return Boolean(deck && (deck.questions || []).some((question) =>
+    ['reference', 'answer'].some((key) => question && question[key] === '[object Object]')
+  ));
 }
 
 export function adaptDeckV2(raw) {

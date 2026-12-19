@@ -234,58 +234,18 @@ const DEMO_DECK_RAW = {
    §4. 数据解析：三层兜底策略
    1) 标准 JSON  2) UMD/CommonJS 模块 (module.exports)  3) 裸对象/数组表达式
    ============================================================ */
-function cleanDeckText(value){
-  return String(value ?? '');
-}
-
-function plainContent(blocks){
-  if (!Array.isArray(blocks)) return String(blocks||'');
-  return blocks.map(b=>{
-    if (!b || typeof b!=='object') return '';
-    if (b.type==='text') return cleanDeckText(b.text||'');
-    if (b.type==='math') return String(b.latex||'');
-    if (b.type==='blank') return '___';
-    return '';
-  }).join('');
-}
-function plainAnswer(value){
-  if (value==null) return '';
-  if (typeof value==='string' || typeof value==='number' || typeof value==='boolean') return String(value);
-  if (Array.isArray(value)) return value.map(plainAnswer).filter(Boolean).join('；');
-  if (typeof value==='object'){
-    if (typeof value.text==='string') return value.text;
-    if (typeof value.value==='string' || typeof value.value==='number') return String(value.value);
-    if (Array.isArray(value.content)) return plainContent(value.content);
-    return Object.entries(value).map(([k,v])=>`${k}：${plainAnswer(v)}`).join('\n');
-  }
-  return '';
-}
-function hasLegacyObjectAnswer(deck){
-  return !!(deck && (deck.questions||[]).some(q=>
-    ['reference','answer'].some(key=>q && q[key]==='[object Object]')
-  ));
-}
-function contentPrompt(blocks){
-  if(!Array.isArray(blocks)) return '';
-  return blocks.map(block=>{
-    if(!block||typeof block!=='object') return '';
-    if(block.type==='text') return cleanDeckText(block.text||'');
-    if(block.type==='math') return String(block.latex||'');
-    if(block.type==='blank') return '___';
-    if(block.type==='lineBreak') return '\n';
-    return '';
-  }).join('');
-}
+function cleanDeckText(value){ return globalThis.SMC_DECK.cleanDeckText(value); }
+function plainContent(blocks){ return globalThis.SMC_DECK.plainContent(blocks); }
+function plainAnswer(value){ return globalThis.SMC_DECK.plainAnswer(value); }
+function hasLegacyObjectAnswer(deck){ return globalThis.SMC_DECK.hasLegacyObjectAnswer(deck); }
+function contentPrompt(blocks){ return globalThis.SMC_DECK.contentPrompt(blocks); }
 function safeMediaUrl(src, kind){
   return globalThis.SMC_DECK.safeMediaUrl(src,kind,{
     allowRemote:App.settings?.allowRemoteMedia===true,
     allowedHosts:App.settings?.remoteMediaHosts||[]
   });
 }
-function normalizeContent(value){
-  if (Array.isArray(value)) return value.filter(b=>b&&typeof b==='object');
-  return [{type:'text', text:cleanDeckText(value||'')}];
-}
+function normalizeContent(value){ return globalThis.SMC_DECK.normalizeContent(value); }
 // 题库文本允许使用四类安全的行内格式；先转义全部内容，再只还原白名单标签。
 function renderInlineText(value){
   const text=cleanDeckText(value||'');
@@ -520,9 +480,7 @@ function applyNoteTestConfig(config){
   if(typeof config.chapterFilter==='string') s.chapterFilter=config.chapterFilter;
 }
 function noteArticleMatchesQuestion(article,q){
-  if(globalThis.SMC_NOTES?.noteArticleMatchesQuestion) return globalThis.SMC_NOTES.noteArticleMatchesQuestion(article,q);
-  if(!article||!q) return false;
-  return (article.questionId && (String(q.uid)===String(article.questionId) || String(q.rawId)===String(article.questionId))) || String(q.uid)===String(article.id) || String(q.rawId)===String(article.id) || q.question===article.title;
+  return globalThis.SMC_NOTES.noteArticleMatchesQuestion(article,q);
 }
 function isNoteArticleLinked(article){
   if(!article||!App.deck) return false;
@@ -638,18 +596,10 @@ function mergeNotesPackage(pack, opts={}){
   return task;
 }
 async function mergeNotesPackageNow(pack, opts={}){
-  const result=globalThis.SMC_NOTES?.mergeNoteArticles
-    ? globalThis.SMC_NOTES.mergeNoteArticles(App.notesPackage,{...pack,mergeTimestamp:Date.now()})
-    : mergeNotesPackageLegacy(App.notesPackage,pack);
+  const result=globalThis.SMC_NOTES.mergeNoteArticles(App.notesPackage,{...pack,mergeTimestamp:Date.now()});
   App.notesPackage=result.package;
   await Store.setJSON(STORAGE_KEYS.notesPackage,result.package);
   return result.added;
-}
-function mergeNotesPackageLegacy(existing,pack){
-  const seen=new Set((existing?.sections||[]).flatMap(section=>(section.articles||[]).map(article=>`${article.questionId||article.id}|${article.title}|${article.body}`)));
-  const fresh=pack.sections.map(section=>({...section,sourceTimestamp:pack.importedAt,sourceName:pack.sourceName,sourceSubject:pack.subject||'',sourceKey:pack.sourceKey,sourceLabel:pack.sourceLabel,articles:(section.articles||[]).filter(article=>{const key=`${article.questionId||article.id}|${article.title}|${article.body}`;if(seen.has(key))return false;seen.add(key);return true;})})).filter(section=>section.articles.length);
-  const count=fresh.reduce((n,section)=>n+section.articles.length,0);
-  return {package:existing?{...existing,sections:[...(existing.sections||[]),...fresh],totalArticles:(existing.totalArticles||0)+count,importedAt:Date.now()}:{...pack,sourceNames:[pack.sourceName],sections:fresh},added:count};
 }
 async function handleNotesHtmlFile(file, opts={}){
   const name=file?.name || 'notes.html';

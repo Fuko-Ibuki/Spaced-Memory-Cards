@@ -17,6 +17,8 @@ test('remote note images require explicit opt-in and an exact host match', () =>
   assert.equal(safeNoteUrl('https://evil.example.test/image.webp','img',options),'');
   assert.equal(safeNoteUrl('http://media.example.test/image.webp','img',options),'');
   assert.equal(safeNoteUrl('https://media.example.test.evil/image.webp','img',options),'');
+  assert.equal(safeNoteUrl('https://media.example.test/image.webp','img',{allowRemoteImages:true,allowedHosts:'media.example.test'}),'');
+  assert.equal(safeNoteUrl('https://media.example.test/image.webp','img',{allowRemoteImages:true,allowedHosts:[null, '', 'MEDIA.EXAMPLE.TEST']}),'https://media.example.test/image.webp');
 });
 
 test('note links allow https and mailto but reject executable protocols and controls', () => {

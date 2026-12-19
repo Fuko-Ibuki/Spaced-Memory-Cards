@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addSessionTotals, defaultProgress, getQuestionStats, normalizeProgress, normalizeProgressIdList, recordQuestionAttempts } from '../../src/core/progress.js';
 import { getCardAnnotation, getNotebookEntries, hasNotebookEntry, setCardAnnotation, updateNotebook, updateWrongBookFromRecord } from '../../src/domain/progress/collections.js';
+import { normalizeCardAnnotations, normalizeProgressIdMap, normalizeQuestionStats } from '../../src/domain/progress/normalization.js';
 
 test('progress defaults initialize streak, records, totals, and books', () => {
   const p = defaultProgress();
@@ -115,6 +116,22 @@ test('session totals add one record and repair malformed existing counters', () 
 test('progress ID list normalization trims, deduplicates, and drops unsafe values', () => {
   assert.deepEqual(normalizeProgressIdList([' q ', 'q', 4, '__proto__', null, {}, '']), ['q','4']);
   assert.deepEqual(normalizeProgressIdList('q'), []);
+});
+
+test('progress normalization helpers clean each collection without mutating source data', () => {
+  const nested = { deck: [' q ', 'q', '__proto__', 2], constructor: ['unsafe'] };
+  const stats = { deck: { q: { attempts: 2, correct: -1, lastAt: '15' }, prototype: { q: {} } } };
+  const annotations = { deck: { q: 'note', invalid: 4, long: 'x'.repeat(10001) } };
+  assert.deepEqual(normalizeProgressIdMap(nested), { deck: ['q', '2'] });
+  assert.deepEqual(normalizeQuestionStats(stats), {
+    deck: { q: { attempts: 2, correct: 0, wrong: 0, mid: 0, lastAt: 15 } }
+  });
+  assert.deepEqual(normalizeCardAnnotations(annotations), {
+    deck: { q: 'note', long: 'x'.repeat(10000) }
+  });
+  assert.deepEqual(nested.deck, [' q ', 'q', '__proto__', 2]);
+  assert.equal(stats.deck.q.correct, -1);
+  assert.equal(annotations.deck.long.length, 10001);
 });
 
 test('question-stat reads are own-property-only and do not mutate malformed maps', () => {

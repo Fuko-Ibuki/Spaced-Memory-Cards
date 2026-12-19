@@ -5,6 +5,8 @@ import { mergeNoteArticles, noteArticleMatchesQuestion } from '../../src/domain/
 test('note link matches stable question and raw IDs', () => {
   assert.equal(noteArticleMatchesQuestion({ questionId: 'q1' }, { uid: 'singleChoice-q1' , rawId: 'q1' }), true);
   assert.equal(noteArticleMatchesQuestion({ id: 'n1', title: 'Topic' }, { uid: 'x', rawId: 'x', question: 'Topic' }), true);
+  assert.equal(noteArticleMatchesQuestion({}, {}), false);
+  assert.equal(noteArticleMatchesQuestion({ id: '' }, { uid: '' }), false);
 });
 
 test('note merge deduplicates exact article identity and preserves source metadata', () => {
@@ -15,4 +17,15 @@ test('note merge deduplicates exact article identity and preserves source metada
   assert.equal(result.added, 1);
   assert.equal(result.package.totalArticles, 2);
   assert.deepEqual(result.package.sourceNames, ['old.html', 'new.html']);
+});
+
+test('note merge tolerates malformed section and article collections', () => {
+  const result = mergeNoteArticles(
+    { sections: 'broken', totalArticles: 4 },
+    { sourceName: 'incoming.html', sections: [null, { articles: [null, [], { id: 'ok', body: 'body' }] }] }
+  );
+  assert.equal(result.added, 1);
+  assert.equal(result.package.totalArticles, 5);
+  assert.deepEqual(result.package.sections.map((section) => section.articles.map((article) => article.id)), [['ok']]);
+  assert.deepEqual(mergeNoteArticles({}, null), { package: {}, added: 0 });
 });
