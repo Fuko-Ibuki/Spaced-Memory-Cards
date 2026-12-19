@@ -4011,12 +4011,11 @@ async function importData(file){
   try{
     const text = await Utils.readFileAsText(file);
     const obj = JSON.parse(text);
-    if (obj && obj._type==='smc-data') await importAllDataObj(obj);
+    const classified=globalThis.SMC_PROGRESS.classifyProgressImport(obj);
+    if (classified?.kind==='all') await importAllDataObj(classified.payload);
     else if (obj && obj._type==='yika-config') await importConfigObj(obj.settings);
-    else if (obj && obj._type==='yika-history') await importHistoryObj(obj.progress);
-    else if (obj && obj.settings && obj.progress) await importAllDataObj(obj);
+    else if (classified?.kind==='history') await importHistoryObj(classified.payload);
     else if (obj && obj.settings && !obj.progress) await importConfigObj(obj.settings); // 兼容无 _type 标记的旧配置文件
-    else if (obj && obj.progress && Array.isArray(obj.progress.sessions)) await importHistoryObj(obj.progress); // 兼容无 _type 标记的旧记录文件
     else throw new Error('无法识别该文件，请确认选择的是本应用导出的数据 JSON。');
     render();
   }catch(e){ toast('导入失败：'+e.message, {icon:'⚠️', duration:3600}); }

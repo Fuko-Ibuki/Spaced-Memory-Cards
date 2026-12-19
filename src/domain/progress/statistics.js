@@ -176,6 +176,19 @@ export function deleteSessionFromHistory(sessions, deletedSessionIds, id) {
   return { sessions:nextHistory, deletedSessionIds:deleted, deleted:wasDeleted };
 }
 
+/** Normalize recognized legacy and current backup shapes to one import action. */
+export function classifyProgressImport(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  if (value._type === 'smc-data') return { kind:'all', payload:value };
+  if (value._type === 'yika-history') {
+    return value.progress && Array.isArray(value.progress.sessions)
+      ? { kind:'history', payload:value.progress } : null;
+  }
+  if (value.settings && value.progress) return { kind:'all', payload:value };
+  if (value.progress && Array.isArray(value.progress.sessions)) return { kind:'history', payload:value.progress };
+  return null;
+}
+
 /** Merge notebook IDs per deck while preserving local-before-imported order. */
 export function mergeNotebookMaps(existingBooks, incomingBooks, normalizeUidList = (list) => Array.isArray(list) ? [...new Set(list.filter(Boolean).map(String))] : []) {
   const output = {};

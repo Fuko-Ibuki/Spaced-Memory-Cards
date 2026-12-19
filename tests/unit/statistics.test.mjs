@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType, deleteSessionFromHistory, deriveProgressTotals, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeProgressHistory, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
+import { aggregateByType, classifyProgressImport, deleteSessionFromHistory, deriveProgressTotals, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeProgressHistory, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
 import { advanceStreak, deriveProgressState, recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
@@ -145,6 +145,17 @@ test('progress history merge coordinates tombstones, notebooks, and annotation p
   assert.deepEqual(result.reviewBook,{d:['local-review','import-review']});
   assert.deepEqual(result.wrongBook,{d:['retry','keep','new-wrong','deleted-question']});
   assert.deepEqual(result.cardAnnotations,{d:{q:'imported note',other:'new note'}});
+});
+
+test('progress import classifier preserves supported current and legacy file shapes', () => {
+  const smcData = {_type:'smc-data',progress:{sessions:[]}};
+  const history = {progress:{sessions:[]}};
+  assert.deepEqual(classifyProgressImport(smcData),{kind:'all',payload:smcData});
+  assert.deepEqual(classifyProgressImport({_type:'yika-history',progress:{sessions:[]}}),{kind:'history',payload:{sessions:[]}});
+  assert.deepEqual(classifyProgressImport(history),{kind:'history',payload:history.progress});
+  assert.deepEqual(classifyProgressImport({settings:{},progress:{}}),{kind:'all',payload:{settings:{},progress:{}}});
+  assert.equal(classifyProgressImport({_type:'yika-history',progress:{sessions:'bad'}}),null);
+  assert.equal(classifyProgressImport([]),null);
 });
 
 test('progress merge combines notebooks without duplicates and lets imported annotations win', () => {
