@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateByType, deleteSessionFromHistory, deriveProgressTotals, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
+import { aggregateByType, deleteSessionFromHistory, deriveProgressTotals, deriveWrongBookFromSessions, mergeCardAnnotations, mergeNotebookMaps, mergeProgressHistory, mergeSessionHistory, normalizeNotebookMap, sanitizeProgressForExport } from '../../src/domain/progress/statistics.js';
 import { advanceStreak, deriveProgressState, recomputeStreakFromSessions } from '../../src/domain/progress/streak.js';
 
 test('statistics aggregate scores by configured type and omit types without possible points', () => {
@@ -122,6 +122,29 @@ test('session deletion removes matching rows and retains a unique tombstone', ()
   assert.deepEqual(deleteSessionFromHistory(sessions, [], 'missing'), {
     sessions, deletedSessionIds:[], deleted:false
   });
+});
+
+test('progress history merge coordinates tombstones, notebooks, and annotation precedence', () => {
+  const result = mergeProgressHistory({
+    sessions:[{id:'local',startedAt:2}], deletedSessionIds:['gone'],
+    reviewBook:{d:['local-review']}, wrongBook:{d:['retry','keep']},
+    cardAnnotations:{d:{q:'local note'}}
+  }, {
+    sessions:[
+      {id:'gone',startedAt:8,deckId:'d',details:[{uid:'deleted-question',status:'no'}]},
+      {id:'remote',startedAt:3,deckId:'d',details:[{uid:'new-wrong',status:'no'}]}
+    ],
+    notebooks:{reviewBook:{d:['fallback-review']},wrongBook:{d:['fallback-wrong']}},
+    reviewBook:{d:['import-review']},
+    wrongBook:{d:['retry']},
+    cardAnnotations:{d:{q:'imported note',other:'new note'}}
+  });
+  assert.deepEqual(result.sessions,[{id:'remote',startedAt:3,deckId:'d',details:[{uid:'new-wrong',status:'no'}]},{id:'local',startedAt:2}]);
+  assert.deepEqual(result.deletedSessionIds,['gone']);
+  assert.equal(result.addedCount,1);
+  assert.deepEqual(result.reviewBook,{d:['local-review','import-review']});
+  assert.deepEqual(result.wrongBook,{d:['retry','keep','new-wrong','deleted-question']});
+  assert.deepEqual(result.cardAnnotations,{d:{q:'imported note',other:'new note'}});
 });
 
 test('progress merge combines notebooks without duplicates and lets imported annotations win', () => {

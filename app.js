@@ -3986,26 +3986,15 @@ async function importConfigObj(incoming, opts={}){
 }
 async function importHistoryObj(progressObj, opts={}){
   if (!progressObj || !Array.isArray(progressObj.sessions)) throw new Error('文件内容不是合法的学习记录');
-  const mergedHistory=globalThis.SMC_PROGRESS.mergeSessionHistory(App.progress.sessions,progressObj.sessions,
-    App.progress.deletedSessionIds,progressObj.deletedSessionIds,300);
-  App.progress.deletedSessionIds=mergedHistory.deletedSessionIds;
-  App.progress.sessions=mergedHistory.sessions;
-  const notebookFallback = progressObj.notebooks || {};
-  const reviewSource = Object.assign({}, notebookFallback.reviewBook || {}, progressObj.reviewBook || {});
-  const wrongSource = Object.assign({}, notebookFallback.wrongBook || {}, progressObj.wrongBook || {});
-  const incomingBooks = {
-    reviewBook:normalizeNotebookMap(reviewSource),
-    wrongBook:deriveWrongBookFromSessions(progressObj.sessions, wrongSource)
-  };
-  const mergedBooks=globalThis.SMC_PROGRESS.mergeNotebookMaps(
-    {reviewBook:App.progress.reviewBook||{},wrongBook:App.progress.wrongBook||{}},incomingBooks,normalizeUidList);
-  App.progress.reviewBook=mergedBooks.reviewBook||{};
-  App.progress.wrongBook=mergedBooks.wrongBook||{};
-  const incomingAnnotations=progressObj.cardAnnotations && typeof progressObj.cardAnnotations==='object' ? progressObj.cardAnnotations : {};
-  App.progress.cardAnnotations=globalThis.SMC_PROGRESS.mergeCardAnnotations(App.progress.cardAnnotations,incomingAnnotations);
+  const merged=globalThis.SMC_PROGRESS.mergeProgressHistory(App.progress,progressObj,300);
+  App.progress.deletedSessionIds=merged.deletedSessionIds;
+  App.progress.sessions=merged.sessions;
+  App.progress.reviewBook=merged.reviewBook;
+  App.progress.wrongBook=merged.wrongBook;
+  App.progress.cardAnnotations=merged.cardAnnotations;
   rebuildProgressDerivedState();
   await saveProgress();
-  if (!opts.silent) toast(`已导入并合并 ${mergedHistory.addedCount} 条新记录`, {icon:'✅'});
+  if (!opts.silent) toast(`已导入并合并 ${merged.addedCount} 条新记录`, {icon:'✅'});
 }
 async function importDeckRegistry(registry){
   if (!Array.isArray(registry)) return;

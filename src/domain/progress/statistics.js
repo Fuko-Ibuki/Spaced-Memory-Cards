@@ -139,6 +139,31 @@ export function mergeSessionHistory(existingSessions, incomingSessions, deletedS
   return { sessions, deletedSessionIds:[...deletedIds], addedCount:added.length };
 }
 
+/** Merge imported progress history, notebooks, and annotations into a local snapshot. */
+export function mergeProgressHistory(localProgress, incomingProgress, limit = 300) {
+  const local = objectMap(localProgress), incoming = objectMap(incomingProgress);
+  const history = mergeSessionHistory(local.sessions, incoming.sessions, local.deletedSessionIds, incoming.deletedSessionIds, limit);
+  const notebookFallback = objectMap(incoming.notebooks);
+  const reviewSource = { ...objectMap(notebookFallback.reviewBook), ...objectMap(incoming.reviewBook) };
+  const wrongSource = { ...objectMap(notebookFallback.wrongBook), ...objectMap(incoming.wrongBook) };
+  const incomingBooks = {
+    reviewBook:normalizeNotebookMap(reviewSource),
+    wrongBook:deriveWrongBookFromSessions(incoming.sessions, wrongSource)
+  };
+  const books = mergeNotebookMaps({
+    reviewBook:local.reviewBook,
+    wrongBook:local.wrongBook
+  }, incomingBooks);
+  return {
+    sessions:history.sessions,
+    deletedSessionIds:history.deletedSessionIds,
+    addedCount:history.addedCount,
+    reviewBook:books.reviewBook || {},
+    wrongBook:books.wrongBook || {},
+    cardAnnotations:mergeCardAnnotations(local.cardAnnotations, incoming.cardAnnotations)
+  };
+}
+
 /** Remove one session and retain a tombstone so later imports cannot restore it. */
 export function deleteSessionFromHistory(sessions, deletedSessionIds, id) {
   const sessionId = safeMapKey(id);
