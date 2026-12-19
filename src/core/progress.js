@@ -26,6 +26,45 @@ export function normalizeProgress(saved) {
     }
     return out;
   };
+  const normalizeStatsMap = (value) => {
+    const out = {};
+    for (const [rawDeckId, rawStats] of Object.entries(objectOrEmpty(value))) {
+      const deckId = safeKey(rawDeckId);
+      if (deckId === null) continue;
+      const stats = {};
+      for (const [rawUid, rawEntry] of Object.entries(objectOrEmpty(rawStats))) {
+        const uid = safeKey(rawUid);
+        if (uid === null) continue;
+        const entry = objectOrEmpty(rawEntry);
+        const numberOrZero = (candidate) => Number.isFinite(Number(candidate)) && Number(candidate) >= 0 ? Number(candidate) : 0;
+        Object.defineProperty(stats, uid, {
+          value: {
+            attempts: numberOrZero(entry.attempts), correct: numberOrZero(entry.correct),
+            wrong: numberOrZero(entry.wrong), mid: numberOrZero(entry.mid),
+            ...(typeof entry.lastStatus === 'string' ? { lastStatus: entry.lastStatus } : {}),
+            ...(Number.isFinite(Number(entry.lastAt)) ? { lastAt: Number(entry.lastAt) } : {})
+          }, enumerable: true, configurable: true, writable: true
+        });
+      }
+      Object.defineProperty(out, deckId, { value: stats, enumerable: true, configurable: true, writable: true });
+    }
+    return out;
+  };
+  const normalizeAnnotations = (value) => {
+    const out = {};
+    for (const [rawDeckId, rawNotes] of Object.entries(objectOrEmpty(value))) {
+      const deckId = safeKey(rawDeckId);
+      if (deckId === null) continue;
+      const notes = {};
+      for (const [rawUid, rawText] of Object.entries(objectOrEmpty(rawNotes))) {
+        const uid = safeKey(rawUid);
+        if (uid === null || typeof rawText !== 'string') continue;
+        Object.defineProperty(notes, uid, { value: rawText.slice(0, 10000), enumerable: true, configurable: true, writable: true });
+      }
+      Object.defineProperty(out, deckId, { value: notes, enumerable: true, configurable: true, writable: true });
+    }
+    return out;
+  };
   return {
     ...base, ...saved,
     streak: { ...base.streak, ...objectOrEmpty(saved.streak) },
@@ -33,6 +72,6 @@ export function normalizeProgress(saved) {
     sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
     deletedSessionIds: normalizeIdList(saved.deletedSessionIds),
     reviewBook: normalizeNestedMap(saved.reviewBook, true), wrongBook: normalizeNestedMap(saved.wrongBook, true),
-    questionStats: normalizeNestedMap(saved.questionStats, false), cardAnnotations: normalizeNestedMap(saved.cardAnnotations, false)
+    questionStats: normalizeStatsMap(saved.questionStats), cardAnnotations: normalizeAnnotations(saved.cardAnnotations)
   };
 }

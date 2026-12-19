@@ -22,11 +22,13 @@ test('progress migration normalizes deleted IDs and nested collections', () => {
   const p = normalizeProgress({
     deletedSessionIds: ['gone', '__proto__', 7, 'gone', null],
     reviewBook: { deck: ['q', '__proto__', 'q', 3], constructor: ['unsafe'] },
-    questionStats: { deck: { q: { correct: 1 } }, prototype: { q: {} } },
-    cardAnnotations: ['malformed']
+    questionStats: { deck: { q: { correct: 1, attempts: '2', wrong: -1, lastAt: '42' }, constructor: { correct: 9 } }, prototype: { q: {} } },
+    cardAnnotations: { deck: { q: 'note', __proto__: 'unsafe', object: { text: 'not a string' }, long: 'x'.repeat(10001) } }
   });
   assert.deepEqual(p.deletedSessionIds, ['gone', '7']);
   assert.deepEqual(p.reviewBook, { deck: ['q', '3'] });
-  assert.deepEqual(p.questionStats, { deck: { q: { correct: 1 } } });
-  assert.deepEqual(p.cardAnnotations, {});
+  assert.deepEqual(p.questionStats, { deck: { q: { attempts: 2, correct: 1, wrong: 0, mid: 0, lastAt: 42 } } });
+  assert.equal(p.cardAnnotations.deck.q, 'note');
+  assert.equal(p.cardAnnotations.deck.long.length, 10000);
+  assert.equal(Object.hasOwn(p.cardAnnotations.deck, 'object'), false);
 });
