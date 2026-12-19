@@ -3883,11 +3883,6 @@ async function exportAllData(){
   });
   toast('数据已导出', {icon:'⬇️'});
 }
-function recomputeStreakFromSessions(sessions){
-  return globalThis.SMC_PROGRESS?.recomputeStreakFromSessions?.(sessions,{
-    dateKey:(timestamp)=>Utils.todayStr(timestamp),today:Utils.todayStr(),yesterday:Utils.todayStr(Date.now()-86400000)
-  }) || { current:0,longest:0,lastDate:null };
-}
 function rebuildProgressDerivedState(){
   const sessions = App.progress.sessions || [];
   const derived = globalThis.SMC_PROGRESS?.deriveProgressState?.(sessions,{
@@ -3897,12 +3892,6 @@ function rebuildProgressDerivedState(){
   App.progress.totals = derived.totals;
   App.progress.streak = derived.streak;
   App.progress.questionStats = derived.questionStats;
-}
-function normalizeNotebookMap(book){
-  return globalThis.SMC_PROGRESS?.normalizeNotebookMap?.(book,normalizeUidList) || {};
-}
-function deriveWrongBookFromSessions(sessions, baseBook={}){
-  return globalThis.SMC_PROGRESS?.deriveWrongBookFromSessions?.(sessions,baseBook,normalizeUidList) || {};
 }
 async function deleteSessionRecord(id){
   const deletion=globalThis.SMC_PROGRESS.deleteSessionFromHistory(App.progress.sessions,App.progress.deletedSessionIds,id);
@@ -3925,7 +3914,7 @@ async function importConfigObj(incoming, opts={}){
 async function importHistoryObj(progressObj, opts={}){
   if (!progressObj || !Array.isArray(progressObj.sessions)) throw new Error('文件内容不是合法的学习记录');
   const merged=globalThis.SMC_PROGRESS.mergeProgressHistory(App.progress,progressObj,{
-    limit:300,normalizeNotebookMap,deriveWrongBook:deriveWrongBookFromSessions
+    limit:300
   });
   App.progress.deletedSessionIds=merged.deletedSessionIds;
   App.progress.sessions=merged.sessions;

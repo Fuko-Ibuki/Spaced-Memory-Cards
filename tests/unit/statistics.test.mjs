@@ -174,7 +174,7 @@ test('progress history merge coordinates tombstones, notebooks, and annotation p
     reviewBook:{d:['import-review']},
     wrongBook:{d:['retry']},
     cardAnnotations:{d:{q:'imported note',other:'new note'}}
-  }, { normalizeNotebookMap, deriveWrongBook:deriveWrongBookFromSessions });
+  });
   assert.deepEqual(result.sessions,[{id:'remote',startedAt:3,deckId:'d',details:[{uid:'new-wrong',status:'no'}]},{id:'local',startedAt:2}]);
   assert.deepEqual(result.deletedSessionIds,['gone']);
   assert.equal(result.addedCount,1);

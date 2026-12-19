@@ -93,8 +93,15 @@ export function mergeCardAnnotations(existingAnnotations, incomingAnnotations) {
   return output;
 }
 
+const normalizeNotebookMapDefault = normalizeNotebookMap;
+const deriveWrongBookDefault = deriveWrongBookFromSessions;
+
 /** Merge imported progress history, notebooks, and annotations into a local snapshot. */
-export function mergeProgressHistory(localProgress, incomingProgress, { limit = 300, normalizeNotebookMap, deriveWrongBook } = {}) {
+export function mergeProgressHistory(localProgress, incomingProgress, {
+  limit = 300,
+  normalizeNotebookMap = normalizeNotebookMapDefault,
+  deriveWrongBook = deriveWrongBookDefault
+} = {}) {
   const local = objectMap(localProgress), incoming = objectMap(incomingProgress);
   if (typeof normalizeNotebookMap !== 'function' || typeof deriveWrongBook !== 'function') {
     throw new TypeError('Notebook normalization dependencies are required');
