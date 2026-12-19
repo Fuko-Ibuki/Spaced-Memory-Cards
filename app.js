@@ -1608,16 +1608,19 @@ async function finishDeckLoad(deck, opts={}){
    §10. 视图：学习设置
    ============================================================ */
 function computeSelectedQuestions(deck, s){
-  let qs = deck.questions.filter(q => s.includeTypes[q.type] && matchesChapter(q, s) && matchesSourceScope(q, s, deck.id));
-  if (s.mode!=='test' && s.tfFilter && s.tfFilter!=='all'){
-    const want = s.tfFilter==='true';
-    qs = qs.filter(q => q.type!=='trueFalse' || q.answer===want);
-  }
-  if (s.mode==='flashcard' && s.flashcardScope==='due'){
-    const now = Date.now();
-    qs = qs.filter(q => !App.srs[q.uid] || App.srs[q.uid].dueAt<=now);
-  }
-  return qs;
+  return globalThis.SMC_SELECTION.selectQuestions(deck,s,{
+    strictTypes:true,
+    matchesChapter,
+    matchesSourceScope,
+    getSrs:()=>App.srs,
+    shuffle:Utils.shuffle,
+    filterQuestion:(question)=>{
+      if (s.mode!=='test' && s.tfFilter && s.tfFilter!=='all' && question.type==='trueFalse'
+        && question.answer!==(s.tfFilter==='true')) return false;
+      return !(s.mode==='flashcard' && s.flashcardScope==='due')
+        || !App.srs[question.uid] || App.srs[question.uid].dueAt<=Date.now();
+    }
+  });
 }
 function orderedDeckQuestions(deck){
   const qs=(deck?.questions||[]).slice();

@@ -17,3 +17,15 @@ test('selection injects randomization and shuffles options only on copied questi
   assert.deepEqual(result.at(-1).options, ['a2', 'a1']);
   assert.deepEqual(deck.questions[0].options, ['a1', 'a2']);
 });
+
+test('selection delegates chapter and scope predicates and composes an additional filter', () => {
+  const result = selectQuestions({ ...deck, id: 'd1' }, {
+    includeTypes: { singleChoice: true, trueFalse: false }, questionLimit: 'all'
+  }, {
+    matchesChapter: (question) => question.chapter === 'A',
+    matchesSourceScope: (_question, _settings, deckId) => deckId === 'd1',
+    strictTypes: true,
+    filterQuestion: (question) => question.uid === 'c'
+  });
+  assert.deepEqual(result.map((question) => question.uid), ['c']);
+});
