@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addSessionTotals, defaultProgress, getCardAnnotation, getNotebookEntries, getQuestionStats, hasNotebookEntry, normalizeProgress, normalizeProgressIdList, recordQuestionAttempts, setCardAnnotation, updateNotebook, updateWrongBookFromRecord } from '../../src/core/progress.js';
+import { addSessionTotals, defaultProgress, getQuestionStats, normalizeProgress, normalizeProgressIdList, recordQuestionAttempts } from '../../src/core/progress.js';
+import { getCardAnnotation, getNotebookEntries, hasNotebookEntry, setCardAnnotation, updateNotebook, updateWrongBookFromRecord } from '../../src/domain/progress/collections.js';
 
 test('progress defaults initialize streak, records, totals, and books', () => {
   const p = defaultProgress();
