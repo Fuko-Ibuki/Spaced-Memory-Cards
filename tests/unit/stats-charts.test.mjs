@@ -9,6 +9,16 @@ test('type chart uses injected labels and retains percentages', () => {
   assert.match(renderTypeBarChart([]),/暂无数据/);
 });
 
+test('type chart escapes labels and clamps untrusted display values', () => {
+  const html = renderTypeBarChart([{type:'<img src=x onerror=alert(1)>',pct:180,sub:'<script>x</script>'}],{
+    questionTypes:{'<img src=x onerror=alert(1)>':{label:'<b>bad</b>'}}
+  });
+  assert.match(html,/&lt;b&gt;bad&lt;\/b&gt;/);
+  assert.match(html,/width:100%/);
+  assert.match(html,/&lt;script&gt;x&lt;\/script&gt;/);
+  assert.doesNotMatch(html,/<script>|<img|<b>/);
+});
+
 test('sparkline creates bounded paths and responsive dimensions from injected inputs', () => {
   const desktop = renderSparkline([-10,50,110],{isMobileViewport:()=>false,clamp:(n,min,max)=>Math.max(min,Math.min(max,n))});
   const mobile = renderSparkline([80],{isMobileViewport:()=>true});

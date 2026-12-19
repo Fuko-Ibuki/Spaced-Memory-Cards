@@ -1,12 +1,20 @@
 /** Render the score breakdown using injected question-type labels. */
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
+
 export function renderTypeBarChart(items, { questionTypes = {} } = {}) {
   if (!items.length) return '<div class="chart-empty">暂无数据</div>';
-  return `<div class="type-breakdown">${items.map((item) => `
+  return `<div class="type-breakdown">${items.map((item) => {
+    const type = String(item.type ?? '');
+    const pct = Number.isFinite(Number(item.pct)) ? Math.max(0, Math.min(100, Number(item.pct))) : 0;
+    const label = questionTypes[type]?.label || type;
+    const sub = item.sub ?? `${pct}%`;
+    return `
     <div class="tb-row">
-      <div class="tb-label">${questionTypes[item.type]?.label || item.type}</div>
-      <div class="tb-bar-track"><div class="tb-bar-fill" style="width:${item.pct}%"></div></div>
-      <div class="tb-pct">${item.sub || `${item.pct}%`}</div>
-    </div>`).join('')}</div>`;
+      <div class="tb-label">${escapeHtml(label)}</div>
+      <div class="tb-bar-track"><div class="tb-bar-fill" style="width:${pct}%"></div></div>
+      <div class="tb-pct">${escapeHtml(sub)}</div>
+    </div>`;
+  }).join('')}</div>`;
 }
 
 /** Render the responsive SVG accuracy trend with injected viewport and clamp rules. */
@@ -16,7 +24,11 @@ export function renderSparkline(values, { isMobileViewport = () => false, clamp 
   const mobileH = 168, w = 600, h = mobileChart ? mobileH : 150, padL = 58, padR = 8, padY = mobileChart ? 24 : 22;
   const cssWidthPx = Math.max(260, Math.round((Math.max(1, values.length - 1) * 42) + 148));
   const n = values.length, stepX = n > 1 ? (w - padL - padR) / (n - 1) : 0;
-  const points = values.map((value, index) => [padL + index * stepX, padY + (1 - clamp(value, 0, 100) / 100) * (h - 2 * padY)]);
+  const points = values.map((value, index) => {
+    const numeric = Number(value);
+    const bounded = Number.isFinite(numeric) ? clamp(numeric, 0, 100) : 0;
+    return [padL + index * stepX, padY + (1 - bounded / 100) * (h - 2 * padY)];
+  });
   const pathD = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point[0].toFixed(1)},${point[1].toFixed(1)}`).join(' ');
   const areaD = `${pathD} L${points.at(-1)[0].toFixed(1)},${h - padY} L${points[0][0].toFixed(1)},${h - padY} Z`;
   const dots = points.map((point) => `<circle class="sparkline-dot" cx="${point[0].toFixed(1)}" cy="${point[1].toFixed(1)}" r="3.5" fill="var(--accent)"/>`).join('');
@@ -41,13 +53,13 @@ export function renderStatsView(container, ctx = {}) {
   const historyRows = sessions.slice(0,50).map(s=>{
     const dateParts = Utils.fmtDateTime(s.startedAt).split(' ');
     const contextLabel = recordContextLabel(s);
-    return `<tr class="history-row" data-session-id="${s.id}" tabindex="0" title="查看整卷记录">
+    return `<tr class="history-row" data-session-id="${Utils.escapeHtml(s.id)}" tabindex="0" title="查看整卷记录">
       <td class="history-date-cell"><span>${dateParts[0]}</span><span>${dateParts[1]||''}</span></td>
       <td class="history-context-cell" title="${Utils.escapeHtml(contextLabel)}">${Utils.escapeHtml(contextLabel)}</td>
       <td class="score-cell">${Utils.fmtScore(s.score)}/${Utils.fmtScore(s.maxScore)}</td>
       <td>${s.percentage}%</td>
       <td>${Utils.fmtClock(s.durationMs)}</td>
-      <td><button type="button" class="record-delete-btn" data-delete-session="${s.id}" title="删除这条学习记录">删除</button></td>
+      <td><button type="button" class="record-delete-btn" data-delete-session="${Utils.escapeHtml(s.id)}" title="删除这条学习记录">删除</button></td>
     </tr>`;
   }).join('');
 

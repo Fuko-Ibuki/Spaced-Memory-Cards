@@ -37,6 +37,25 @@ test('stats view renders empty-state dashboard from injected state', () => {
   assert.match(container.innerHTML,/还没有任何学习记录/);
 });
 
+test('stats history escapes imported session IDs before writing HTML attributes', () => {
+  const container = { innerHTML:'', className:'', querySelectorAll:()=>[] };
+  const id = 's1" onclick="alert(1)<script>';
+  const progress = {
+    sessions:[{id,startedAt:1,score:1,maxScore:1,percentage:100,durationMs:0}],
+    totals:{totalMaxPoints:1,totalScorePoints:1,totalSessions:1,totalQuestionsAnswered:1,totalTimeMs:0},
+    streak:{current:1,longest:1}
+  };
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  renderStatsView(container, {
+    App:{progress}, Utils:{fmtClock:String,fmtDateTime:()=> 'date time',fmtScore:String,escapeHtml}, aggregateByType:()=>[],
+    buildTypeBarChart:()=>'<chart/>', buildSparkline:()=>'<spark/>', recordContextLabel:()=>'<unsafe/>', findDeckTitle:()=>'',
+    findSessionRecord:()=>null, dataManagementHtml:()=>'<data/>', confirmModal(){}, deleteSessionRecord(){}, bindDataManagement(){}, render(){},
+  });
+  assert.match(container.innerHTML,/data-session-id="s1&quot; onclick=&quot;alert\(1\)&lt;script&gt;"/);
+  assert.match(container.innerHTML,/data-delete-session="s1&quot; onclick=&quot;alert\(1\)&lt;script&gt;"/);
+  assert.doesNotMatch(container.innerHTML,/<script>/);
+});
+
 test('record detail returns to stats when the selected session has expired', () => {
   const app = { recordDetailId:'missing', view:'record' };
   let rendered = false;
